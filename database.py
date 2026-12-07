@@ -87,6 +87,19 @@ class DatabaseManager:
             )
         """)
 
+        # Employees Table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS employees (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                phone TEXT,
+                email TEXT,
+                joined_date TEXT,
+                status TEXT DEFAULT 'Active'
+            )
+        """)
+
         # Check for dob column
         cursor.execute("PRAGMA table_info(patients)")
         columns = [col[1] for col in cursor.fetchall()]
@@ -422,6 +435,72 @@ class DatabaseManager:
             return True
         except sqlite3.Error as e:
             print(f"Error deleting GCE: {e}")
+            return False
+
+    # --- Employees ---
+    def add_employee(self, name, role, phone, email, joined_date, status="Active"):
+        if not self.connection: return False
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("""
+                INSERT INTO employees (name, role, phone, email, joined_date, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (name, role, phone, email, joined_date, status))
+            self.connection.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"Error adding employee: {e}")
+            return False
+
+    def update_employee(self, emp_id, name, role, phone, email, joined_date, status):
+        if not self.connection: return False
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("""
+                UPDATE employees
+                SET name=?, role=?, phone=?, email=?, joined_date=?, status=?
+                WHERE id=?
+            """, (name, role, phone, email, joined_date, status, emp_id))
+            self.connection.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"Error updating employee: {e}")
+            return False
+
+    def get_employee(self, emp_id):
+        if not self.connection: return None
+        cursor = self.connection.cursor()
+        cursor.execute("SELECT * FROM employees WHERE id = ?", (emp_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+    def get_all_employees(self, search_query=None):
+        if not self.connection: return []
+        try:
+            cursor = self.connection.cursor()
+            if search_query:
+                q = f"%{search_query}%"
+                cursor.execute("""
+                    SELECT * FROM employees
+                    WHERE name LIKE ? OR role LIKE ?
+                    ORDER BY name
+                """, (q, q))
+            else:
+                cursor.execute("SELECT * FROM employees ORDER BY name")
+            return [dict(r) for r in cursor.fetchall()]
+        except sqlite3.Error as e:
+            print(f"Error fetching employees: {e}")
+            return []
+
+    def delete_employee(self, emp_id):
+        if not self.connection: return False
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("DELETE FROM employees WHERE id = ?", (emp_id,))
+            self.connection.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"Error deleting employee: {e}")
             return False
 
 if __name__ == "__main__":

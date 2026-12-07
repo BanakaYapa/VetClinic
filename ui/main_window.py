@@ -13,6 +13,8 @@ from ui.views import PatientListView, PatientDetailView, TreatmentListView, Comp
 from ui.schedule_view import ScheduleView
 from ui.custom_dialogs import ConfirmationDialog
 from ui.toast import Toast
+from ui.employee_form import EmployeeForm
+from ui.employee_view import EmployeeListView
 
 class MainWindow(QMainWindow):
     def __init__(self, db_manager):
@@ -94,7 +96,13 @@ class MainWindow(QMainWindow):
         self.gce_page.btn_delete.clicked.connect(self.delete_gce_record)
         self.stack.addWidget(self.gce_page)
         
-        self.stack.addWidget(self.create_placeholder("Employees"))
+        # Page 10: Employees
+        self.employees_page = EmployeeListView(self.db)
+        self.employees_page.btn_add.clicked.connect(self.open_add_employee)
+        self.employees_page.btn_edit.clicked.connect(self.edit_employee)
+        self.employees_page.btn_delete.clicked.connect(self.delete_employee)
+        self.employees_page.table.cellDoubleClicked.connect(lambda *_: self.edit_employee())
+        self.stack.addWidget(self.employees_page)
         
         main_layout.addWidget(right_panel)
         
@@ -402,6 +410,35 @@ class MainWindow(QMainWindow):
             self.complaints_page.load_complaints()
         elif page_id == "gce":
             self.gce_page.load_gce()
+        elif page_id == "employees":
+            self.employees_page.load_employees()
+
+    def open_add_employee(self):
+        form = EmployeeForm(self, self.db)
+        if form.exec():
+            self.employees_page.load_employees()
+            Toast.show_message(self, "Employee added.")
+
+    def edit_employee(self):
+        emp_id = self.employees_page.selected_employee_id()
+        if emp_id is None:
+            return
+        emp = self.db.get_employee(emp_id)
+        if emp:
+            form = EmployeeForm(self, self.db, employee_data=emp)
+            if form.exec():
+                self.employees_page.load_employees()
+                Toast.show_message(self, "Employee updated.")
+
+    def delete_employee(self):
+        emp_id = self.employees_page.selected_employee_id()
+        if emp_id is None:
+            return
+        dialog = ConfirmationDialog(self, "Confirm Delete", "Permanently delete this employee record?")
+        if dialog.exec():
+            if self.db.delete_employee(emp_id):
+                self.employees_page.load_employees()
+                Toast.show_message(self, "Employee deleted.")
 
     def open_add_patient(self):
         form = PatientForm(self, self.db)
