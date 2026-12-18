@@ -1,17 +1,9 @@
 import qtawesome as qta
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                               QTableWidget, QTableWidgetItem, QHeaderView)
+                               QTableWidget, QTableWidgetItem, QHeaderView, QFrame)
 from PySide6.QtCore import Qt, QSize
-
-
-def _btn_style(c1, c2):
-    return f"""
-        QPushButton {{
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {c1}, stop:1 {c2});
-            color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold;
-        }}
-        QPushButton:disabled {{ background: #ccc; }}
-    """
+from ui.theme import (COLORS, card_container_qss, modern_table_qss,
+                      search_input_qss, primary_button_qss)
 
 
 class EmployeeListView(QWidget):
@@ -26,29 +18,31 @@ class EmployeeListView(QWidget):
         # Header row
         header = QHBoxLayout()
         lbl = QLabel("Employee Directory")
-        lbl.setStyleSheet("font-size: 20px; font-weight: bold; color: #333;")
+        lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
         header.addWidget(lbl)
         header.addStretch()
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search by Name or Role...")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setFixedWidth(300)
-        self.search_input.setStyleSheet("""
-            QLineEdit { padding: 10px 15px; border: 1px solid #ddd; border-radius: 20px;
-                        background-color: white; font-size: 14px; color: #333; }
-            QLineEdit:focus { border: 2px solid #7B1FA2; }
-        """)
+        self.search_input.setFixedWidth(280)
+        self.search_input.setStyleSheet(search_input_qss(COLORS['purple']))
         self.search_input.textChanged.connect(self.load_employees)
         header.addWidget(self.search_input)
 
         self.btn_add = QPushButton("+ Add Employee")
         self.btn_add.setCursor(Qt.PointingHandCursor)
-        self.btn_add.setStyleSheet(_btn_style("#7B1FA2", "#AB47BC"))
+        self.btn_add.setStyleSheet(primary_button_qss(COLORS['purple'], "#8B5CF6"))
         header.addWidget(self.btn_add)
         layout.addLayout(header)
 
-        # Table
+        # Table Card
+        card = QFrame()
+        card.setObjectName("EmployeesCard")
+        card.setStyleSheet(card_container_qss("EmployeesCard"))
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(10, 10, 10, 10)
+
         self.table = QTableWidget()
         self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels(["ID", "Name", "Role", "Phone", "Email", "Joined", "Status"])
@@ -58,33 +52,32 @@ class EmployeeListView(QWidget):
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setFocusPolicy(Qt.NoFocus)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
-        self.table.setStyleSheet("""
-            QTableWidget { border: none; gridline-color: #eee; background-color: transparent; color: #333; outline: none; }
-            QHeaderView::section { background-color: rgba(249, 249, 249, 0.8); border: none; padding: 10px; font-weight: bold; color: #555; }
-            QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
-            QTableWidget::item:selected { background-color: rgba(243, 229, 245, 0.9); color: #7B1FA2; }
-        """)
+        self.table.verticalHeader().setDefaultSectionSize(42)
+        self.table.setStyleSheet(modern_table_qss("#F3E8FF", "#6D28D9"))
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
-        layout.addWidget(self.table)
+        card_layout.addWidget(self.table)
+        layout.addWidget(card)
 
         # Bottom actions
         bottom = QHBoxLayout()
         bottom.addStretch()
         self.btn_edit = QPushButton(" Edit")
         self.btn_edit.setIcon(qta.icon('fa5s.edit', color='white'))
-        self.btn_edit.setIconSize(QSize(16, 16))
+        self.btn_edit.setIconSize(QSize(15, 15))
         self.btn_edit.setEnabled(False)
         self.btn_edit.setCursor(Qt.PointingHandCursor)
-        self.btn_edit.setStyleSheet(_btn_style("#FF9800", "#FFB74D"))
+        self.btn_edit.setStyleSheet(primary_button_qss("#D97706", "#F59E0B"))
         bottom.addWidget(self.btn_edit)
 
         self.btn_delete = QPushButton(" Delete")
         self.btn_delete.setIcon(qta.icon('fa5s.trash-alt', color='white'))
-        self.btn_delete.setIconSize(QSize(16, 16))
+        self.btn_delete.setIconSize(QSize(15, 15))
         self.btn_delete.setEnabled(False)
         self.btn_delete.setCursor(Qt.PointingHandCursor)
-        self.btn_delete.setStyleSheet(_btn_style("#ef5350", "#e53935"))
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
         bottom.addWidget(self.btn_delete)
         layout.addLayout(bottom)
 

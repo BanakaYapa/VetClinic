@@ -4,27 +4,30 @@ from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt
 from database import DatabaseManager
 from ui.main_window import MainWindow
+from ui.theme import COLORS, GLOBAL_QSS, app_font
 
 def main():
     app = QApplication(sys.argv)
     
-    # 1. Force Fusion style for cross-platform consistency
+    # 1. Force Fusion style & modern typography
     app.setStyle("Fusion")
+    app.setFont(app_font())
+    app.setStyleSheet(GLOBAL_QSS)
     
     # 2. Enforce Static Light Palette
     palette = QPalette()
-    palette.setColor(QPalette.Window, QColor("#f4f7f6"))      # Background
-    palette.setColor(QPalette.WindowText, QColor("#333333"))  # Text
-    palette.setColor(QPalette.Base, QColor("#ffffff"))        # Entry backgrounds
-    palette.setColor(QPalette.AlternateBase, QColor("#f9f9f9"))
-    palette.setColor(QPalette.ToolTipBase, QColor("#ffffff"))
-    palette.setColor(QPalette.ToolTipText, QColor("#333333"))
-    palette.setColor(QPalette.Text, QColor("#333333"))        # Input text
-    palette.setColor(QPalette.Button, QColor("#ffffff"))      # Button backgrounds
-    palette.setColor(QPalette.ButtonText, QColor("#333333"))  # Button text
+    palette.setColor(QPalette.Window, QColor(COLORS["bg_canvas"]))
+    palette.setColor(QPalette.WindowText, QColor(COLORS["text_primary"]))
+    palette.setColor(QPalette.Base, QColor(COLORS["surface"]))
+    palette.setColor(QPalette.AlternateBase, QColor(COLORS["surface_subtle"]))
+    palette.setColor(QPalette.ToolTipBase, QColor(COLORS["surface"]))
+    palette.setColor(QPalette.ToolTipText, QColor(COLORS["text_primary"]))
+    palette.setColor(QPalette.Text, QColor(COLORS["text_primary"]))
+    palette.setColor(QPalette.Button, QColor(COLORS["surface"]))
+    palette.setColor(QPalette.ButtonText, QColor(COLORS["text_primary"]))
     palette.setColor(QPalette.BrightText, Qt.red)
-    palette.setColor(QPalette.Link, QColor("#1976D2"))
-    palette.setColor(QPalette.Highlight, QColor("#1976D2"))
+    palette.setColor(QPalette.Link, QColor(COLORS["primary"]))
+    palette.setColor(QPalette.Highlight, QColor(COLORS["primary"]))
     palette.setColor(QPalette.HighlightedText, Qt.white)
     
     app.setPalette(palette)

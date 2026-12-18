@@ -8,19 +8,19 @@ class Toast(QLabel):
         super().__init__(main_window)
         
         # Add a symbol/icon to the text for style
-        stylish_text = f"🔔  {text}"
+        stylish_text = f"✦  {text}"
         self.setText(stylish_text)
         
-        # Style ("Stylish Gradient & Glassy")
+        # Modern Slate Pill Style
         self.setStyleSheet("""
             QLabel {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2c3e50, stop:1 #4ca1af);
-                color: white;
-                padding: 15px 20px;
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #0F172A, stop:1 #1E293B);
+                color: #F8FAFC;
+                padding: 13px 18px;
                 border-radius: 12px;
-                font-size: 14px;
-                font-family: "Segoe UI", sans-serif;
-                border: 1px solid rgba(255, 255, 255, 0.3);
+                font-size: 13px;
+                font-weight: 600;
+                border: 1px solid rgba(56, 189, 248, 0.45);
             }
         """)
         

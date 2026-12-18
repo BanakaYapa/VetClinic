@@ -503,6 +503,102 @@ class DatabaseManager:
             print(f"Error deleting employee: {e}")
             return False
 
+    # --- Reports ---
+    def _build_date_filter(self, column, start_date=None, end_date=None):
+        clauses = []
+        params = []
+        if start_date:
+            clauses.append(f"{column} >= ?")
+            params.append(start_date)
+        if end_date:
+            clauses.append(f"{column} <= ?")
+            params.append(end_date)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        return where_sql, params
+
+    def get_revenue_summary(self, start_date=None, end_date=None):
+        if not self.connection:
+            return {"total_revenue": 0.0, "treatment_count": 0, "avg_cost": 0.0}
+        where_sql, params = self._build_date_filter("date", start_date, end_date)
+        cursor = self.connection.cursor()
+        cursor.execute(f"""
+            SELECT COALESCE(SUM(cost), 0.0), COUNT(*), COALESCE(AVG(cost), 0.0)
+            FROM treatments
+            {where_sql}
+        """, params)
+        total, count, avg = cursor.fetchone()
+        return {
+            "total_revenue": float(total or 0.0),
+            "treatment_count": int(count or 0),
+            "avg_cost": float(avg or 0.0),
+        }
+
+    def get_revenue_by_period(self, period="monthly", start_date=None, end_date=None):
+        if not self.connection:
+            return []
+        where_sql, params = self._build_date_filter("date", start_date, end_date)
+        expr = "substr(date, 1, 7)" if period == "monthly" else "date"
+        cursor = self.connection.cursor()
+        cursor.execute(f"""
+            SELECT {expr} AS period, COUNT(*) AS count, COALESCE(SUM(cost), 0.0) AS revenue
+            FROM treatments
+            {where_sql}
+            GROUP BY period
+            ORDER BY period DESC
+        """, params)
+        return [{"period": r[0], "count": int(r[1]), "revenue": float(r[2])} for r in cursor.fetchall()]
+
+    def get_appointment_status_counts(self, start_date=None, end_date=None):
+        counts = {"Scheduled": 0, "Completed": 0, "Cancelled": 0, "Total": 0}
+        if not self.connection:
+            return counts
+        where_sql, params = self._build_date_filter("date", start_date, end_date)
+        cursor = self.connection.cursor()
+        cursor.execute(f"""
+            SELECT COALESCE(status, 'Scheduled') AS status, COUNT(*)
+            FROM appointments
+            {where_sql}
+            GROUP BY status
+        """, params)
+        for status, cnt in cursor.fetchall():
+            if status in counts:
+                counts[status] = int(cnt)
+            counts["Total"] += int(cnt)
+        return counts
+
+    def get_top_diagnoses(self, start_date=None, end_date=None, limit=15):
+        if not self.connection:
+            return []
+        where_sql, params = self._build_date_filter("date", start_date, end_date)
+        cursor = self.connection.cursor()
+        cursor.execute(f"""
+            SELECT COALESCE(NULLIF(TRIM(diagnosis), ''), 'Unspecified') AS diagnosis,
+                   COUNT(*) AS count,
+                   COALESCE(SUM(cost), 0.0) AS revenue
+            FROM treatments
+            {where_sql}
+            GROUP BY diagnosis
+            ORDER BY count DESC, revenue DESC
+            LIMIT ?
+        """, params + [limit])
+        return [{"diagnosis": r[0], "count": int(r[1]), "revenue": float(r[2])} for r in cursor.fetchall()]
+
+    def get_treatments_for_export(self, start_date=None, end_date=None):
+        if not self.connection:
+            return []
+        where_sql, params = self._build_date_filter("t.date", start_date, end_date)
+        cursor = self.connection.cursor()
+        cursor.execute(f"""
+            SELECT t.id, t.date, p.name AS patient_name, p.species, p.owner_name,
+                   t.age, t.weight, t.diagnosis, t.treatment_details, t.cost
+            FROM treatments t
+            LEFT JOIN patients p ON t.patient_id = p.id
+            {where_sql}
+            ORDER BY t.date DESC, t.id DESC
+        """, params)
+        columns = [col[0] for col in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
 if __name__ == "__main__":
     # Test initialization
     db = DatabaseManager()

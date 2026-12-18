@@ -15,6 +15,8 @@ from ui.custom_dialogs import ConfirmationDialog
 from ui.toast import Toast
 from ui.employee_form import EmployeeForm
 from ui.employee_view import EmployeeListView
+from ui.reports_view import ReportsView
+from ui.theme import COLORS, card_container_qss, modern_table_qss, primary_button_qss
 
 class MainWindow(QMainWindow):
     def __init__(self, db_manager):
@@ -42,7 +44,7 @@ class MainWindow(QMainWindow):
         # Use ID selector to prevent cascading to children
         right_panel.setStyleSheet("""
             #MainContentPanel {
-                background-color: #f4f7f6;
+                background-color: #F1F5F9;
                 background-image: url(assets/watermark_bg.png);
                 background-position: center;
                 background-repeat: no-repeat;
@@ -78,10 +80,11 @@ class MainWindow(QMainWindow):
         self.schedule_page.appointments_changed.connect(self.dashboard_page.refresh)
         self.stack.addWidget(self.schedule_page)
 
-        # Page 5+: Placeholders
+        # Page 5+: Placeholders & Reports
         self.stack.addWidget(self.create_placeholder("Medicines"))
         self.stack.addWidget(self.create_placeholder("Inventory"))
-        self.stack.addWidget(self.create_placeholder("Reports"))
+        self.reports_page = ReportsView(self.db)
+        self.stack.addWidget(self.reports_page)
         
         # Page 8: Complaints
         self.complaints_page = ComplaintListView(self.db)
@@ -111,40 +114,47 @@ class MainWindow(QMainWindow):
 
     def setup_top_bar(self, layout):
         top_bar = QFrame()
-        top_bar.setFixedHeight(60)
-        top_bar.setStyleSheet("background-color: white; border-bottom: 1px solid #ddd;")
+        top_bar.setFixedHeight(64)
+        top_bar.setObjectName("TopBar")
+        top_bar.setStyleSheet("#TopBar { background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0; }")
         
         tb_layout = QHBoxLayout(top_bar)
-        tb_layout.setContentsMargins(20, 0, 20, 0)
+        tb_layout.setContentsMargins(24, 0, 24, 0)
+        tb_layout.setSpacing(12)
         
-        # Hamburger / Title
-        title = QLabel("Dashboard") # Dynamic based on page?
-        title.setStyleSheet("font-size: 18px; color: #555; background: transparent;")
+        title = QLabel("Dashboard")
+        title.setStyleSheet("font-size: 19px; font-weight: 700; color: #0F172A; background: transparent;")
         self.lbl_page_title = title
         tb_layout.addWidget(title)
         
         tb_layout.addStretch()
         
-        # Notification Actions (Bell)
-        btn_notif = QPushButton("🔔")
+        # Notification Bell
+        btn_notif = QPushButton()
+        btn_notif.setIcon(qta.icon("fa5s.bell", color="#475569"))
+        btn_notif.setIconSize(QSize(17, 17))
+        btn_notif.setFixedSize(38, 38)
+        btn_notif.setToolTip("Today's Notifications")
         btn_notif.setCursor(Qt.PointingHandCursor)
         btn_notif.setStyleSheet("""
-            QPushButton { border: none; font-size: 20px; color: #555; padding: 5px; }
-            QPushButton:hover { color: #1976D2; }
+            QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; }
+            QPushButton:hover { background-color: #E0F2FE; border-color: #BAE6FD; }
         """)
         btn_notif.clicked.connect(self.show_notifications)
         tb_layout.addWidget(btn_notif)
         
-        # Admin User with Dropdown
-        btn_user = QPushButton("Admin")
+        # Admin User Pill with Dropdown
+        btn_user = QPushButton("  Admin  ▾")
+        btn_user.setIcon(qta.icon("fa5s.user-shield", color="#0284C7"))
+        btn_user.setIconSize(QSize(16, 16))
         btn_user.setCursor(Qt.PointingHandCursor)
         btn_user.setStyleSheet("""
             QPushButton { 
-                border: none; font-weight: bold; color: #333; padding: 5px 15px; border-radius: 12px;
-                background-color: transparent;
+                border: 1px solid #E2E8F0; font-weight: 600; color: #0F172A; padding: 7px 14px;
+                border-radius: 10px; background-color: #F8FAFC; font-size: 13px;
             }
-            QPushButton:hover { background-color: #f0f0f0; }
-            QPushButton::menu-indicator { image: none; } /* Hide default arrow */
+            QPushButton:hover { background-color: #F1F5F9; border-color: #CBD5E1; }
+            QPushButton::menu-indicator { image: none; }
         """)
         
         # Create Dropdown Menu
@@ -229,22 +239,7 @@ class MainWindow(QMainWindow):
         # Add Patient Button
         btn_add = QPushButton("+ Add New Client")
         btn_add.setCursor(Qt.PointingHandCursor)
-        btn_add.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #4CAF50, stop:1 #66BB6A);
-                color: white; 
-                padding: 10px 20px; 
-                border-radius: 15px; 
-                font-weight: bold;
-                font-size: 14px;
-            }
-            QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #43A047, stop:1 #57AC5C);
-            }
-            QPushButton:pressed {
-                background-color: #388E3C;
-            }
-        """)
+        btn_add.setStyleSheet(primary_button_qss(COLORS["success_dark"], COLORS["success"]))
         btn_add.clicked.connect(self.open_add_patient)
         actions_layout.addWidget(btn_add)
         
@@ -252,22 +247,7 @@ class MainWindow(QMainWindow):
         self.btn_add_treatment = QPushButton("+ Add Treatment")
         self.btn_add_treatment.setEnabled(False)
         self.btn_add_treatment.setCursor(Qt.PointingHandCursor)
-        self.btn_add_treatment.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1976D2, stop:1 #2196F3);
-                color: white; 
-                padding: 10px 20px; 
-                border-radius: 15px; 
-                font-weight: bold; 
-                font-size: 14px;
-            }
-            QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1565C0, stop:1 #1E88E5);
-            }
-            QPushButton:disabled { 
-                background: #ccc; 
-            }
-        """)
+        self.btn_add_treatment.setStyleSheet(primary_button_qss(COLORS["primary"], COLORS["primary_light"]))
         self.btn_add_treatment.clicked.connect(self.open_add_treatment)
         actions_layout.addWidget(self.btn_add_treatment)
 
@@ -275,22 +255,21 @@ class MainWindow(QMainWindow):
         actions_layout.addStretch() # Push buttons to left
         layout.addLayout(actions_layout)
 
-        # Patient List (Full Width)
-        list_container = QWidget()
-        # Transparent background for watermark visibility
-        list_container.setStyleSheet("background-color: transparent; border-radius: 8px;")
+        # Patient List (Elevated Card Container)
+        list_container = QFrame()
+        list_container.setObjectName("ClientsCard")
+        list_container.setStyleSheet(card_container_qss("ClientsCard"))
         lc_layout = QVBoxLayout(list_container)
+        lc_layout.setContentsMargins(10, 10, 10, 10)
         
         self.patient_list = PatientListView(self.db)
         self.patient_list.patient_selected.connect(self.on_patient_selected)
         self.patient_list.table.setFocusPolicy(Qt.NoFocus)
-        # Remove dark style for table to fit light theme
-        self.patient_list.table.setStyleSheet("""
-            QTableWidget { border: none; gridline-color: #eee; background-color: transparent; color: #333; outline: none; }
-            QHeaderView::section { background-color: rgba(249, 249, 249, 0.8); border: none; padding: 10px; font-weight: bold; color: #555; }
-            QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
-            QTableWidget::item:selected { background-color: rgba(227, 242, 253, 0.8); color: #1976D2; }
-        """)
+        self.patient_list.table.setShowGrid(False)
+        self.patient_list.table.setAlternatingRowColors(True)
+        self.patient_list.table.verticalHeader().setVisible(False)
+        self.patient_list.table.verticalHeader().setDefaultSectionSize(42)
+        self.patient_list.table.setStyleSheet(modern_table_qss())
         lc_layout.addWidget(self.patient_list)
         
         layout.addWidget(list_container)
@@ -302,50 +281,20 @@ class MainWindow(QMainWindow):
         # Edit Client Button
         self.btn_edit_client = QPushButton(" Edit Client")
         self.btn_edit_client.setIcon(qta.icon('fa5s.edit', color='white'))
-        self.btn_edit_client.setIconSize(QSize(16, 16))
+        self.btn_edit_client.setIconSize(QSize(15, 15))
         self.btn_edit_client.setEnabled(False)
         self.btn_edit_client.setCursor(Qt.PointingHandCursor)
-        self.btn_edit_client.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #FF9800, stop:1 #FFB74D);
-                color: white; 
-                padding: 10px 20px; 
-                border-radius: 15px; 
-                font-weight: bold;
-                font-size: 14px;
-            }
-            QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #F57C00, stop:1 #FFA726);
-            }
-            QPushButton:disabled { 
-                background: #ccc; 
-            }
-        """)
+        self.btn_edit_client.setStyleSheet(primary_button_qss("#D97706", "#F59E0B"))
         self.btn_edit_client.clicked.connect(self.edit_current_client)
         bottom_layout.addWidget(self.btn_edit_client)
 
         # Delete Client Button
         self.btn_delete_client = QPushButton(" Delete Client")
         self.btn_delete_client.setIcon(qta.icon('fa5s.trash-alt', color='white'))
-        self.btn_delete_client.setIconSize(QSize(16, 16))
-        self.btn_delete_client.setEnabled(False) # Disabled by default
+        self.btn_delete_client.setIconSize(QSize(15, 15))
+        self.btn_delete_client.setEnabled(False)
         self.btn_delete_client.setCursor(Qt.PointingHandCursor)
-        self.btn_delete_client.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #ef5350, stop:1 #e53935);
-                color: white; 
-                padding: 10px 20px; 
-                border-radius: 15px; 
-                font-weight: bold;
-                font-size: 14px;
-            }
-            QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #d32f2f, stop:1 #c62828);
-            }
-            QPushButton:disabled { 
-                background: #ccc; 
-            }
-        """)
+        self.btn_delete_client.setStyleSheet(primary_button_qss(COLORS["danger_dark"], COLORS["danger"]))
         self.btn_delete_client.clicked.connect(self.delete_current_client)
         bottom_layout.addWidget(self.btn_delete_client)
         
@@ -404,6 +353,8 @@ class MainWindow(QMainWindow):
             self.btn_delete_client.setEnabled(False)
         elif page_id == "treatments":
             self.treatments_page.load_treatments()
+        elif page_id == "reports":
+            self.reports_page.load_reports()
         elif page_id == "schedule":
             self.schedule_page.load_appointments()
         elif page_id == "complaints":

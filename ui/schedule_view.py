@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QFont, QIcon
 import qtawesome as qta
 from ui.appointment_form import AppointmentForm
 from ui.custom_dialogs import ConfirmationDialog
+from ui.theme import COLORS, card_container_qss, primary_button_qss
 
 
 class StylishCalendar(QCalendarWidget):
@@ -159,10 +160,12 @@ class ScheduleView(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
         
-        # Left: Calendar
-        left_panel = QWidget()
+        # Left: Calendar Card
+        left_panel = QFrame()
+        left_panel.setObjectName("CalendarCard")
+        left_panel.setStyleSheet(card_container_qss("CalendarCard"))
         left_layout = QVBoxLayout(left_panel)
-        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setContentsMargins(18, 18, 18, 18)
         
         # Custom Navigation
         nav_layout = QHBoxLayout()
@@ -255,34 +258,24 @@ class ScheduleView(QWidget):
         left_layout.addStretch()
         layout.addWidget(left_panel, stretch=1)
         
-        # Right: Agenda List
+        # Right: Agenda List Card
         right_panel = QFrame()
-        # Transparent for watermark
-        right_panel.setStyleSheet("background-color: transparent; border-radius: 8px; border: 1px solid #eee;")
+        right_panel.setObjectName("AgendaCard")
+        right_panel.setStyleSheet(card_container_qss("AgendaCard"))
         right_layout = QVBoxLayout(right_panel)
+        right_layout.setContentsMargins(18, 18, 18, 18)
         
         # Header
         header_layout = QHBoxLayout()
         self.date_label = QLabel("Appointments for Today")
-        self.date_label.setStyleSheet("font-size: 18px; font-weight: bold; color: #333; border: none;")
+        self.date_label.setStyleSheet("font-size: 18px; font-weight: 700; color: #0F172A; border: none;")
         header_layout.addWidget(self.date_label)
         
         header_layout.addStretch()
         
         add_btn = QPushButton("+ Add Appointment")
         add_btn.setCursor(Qt.PointingHandCursor)
-        add_btn.setStyleSheet("""
-             QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1976D2, stop:1 #2196F3);
-                color: white; 
-                padding: 8px 16px; 
-                border-radius: 15px; 
-                font-weight: bold;
-            }
-            QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1565C0, stop:1 #1E88E5);
-            }
-        """)
+        add_btn.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
         add_btn.clicked.connect(self.open_add_appointment)
         header_layout.addWidget(add_btn)
         

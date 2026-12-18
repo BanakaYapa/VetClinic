@@ -10,27 +10,35 @@ class Sidebar(QWidget):
     def __init__(self):
         super().__init__()
         self.setFixedWidth(250)
+        self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet("""
+            Sidebar {
+                background-color: #0F172A;
+                border-right: 1px solid #1E293B;
+            }
             QWidget {
-                background-color: #1a1a1a; 
-                color: #ffffff;
+                background-color: transparent;
+                color: #F8FAFC;
             }
             QPushButton {
                 background-color: transparent;
                 border: none;
+                border-radius: 10px;
+                margin: 2px 12px;
                 text-align: left;
-                padding: 15px 20px;
-                font-size: 14px;
-                color: #a0a0a0;
+                padding: 11px 16px;
+                font-size: 13px;
+                font-weight: 500;
+                color: #94A3B8;
             }
             QPushButton:hover {
-                background-color: #333333;
-                color: white;
+                background-color: #1E293B;
+                color: #F8FAFC;
             }
             QPushButton:checked {
-                background-color: #e53935; /* Red accent like screenshot */
-                color: white;
-                border-left: 4px solid #ff7961;
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0284C7, stop:1 #0EA5E9);
+                color: #FFFFFF;
+                font-weight: 600;
             }
             QLabel {
                 font-weight: bold;
@@ -39,11 +47,11 @@ class Sidebar(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setSpacing(2)
 
         header = QWidget()
-        header.setFixedHeight(220)
-        header.setStyleSheet("background-color: #000000;")
+        header.setFixedHeight(215)
+        header.setStyleSheet("background-color: #090E1A; border-bottom: 1px solid #1E293B;")
         header_main_layout = QVBoxLayout(header)
         header_main_layout.setContentsMargins(10, 20, 10, 10)
         
@@ -86,10 +94,11 @@ class Sidebar(QWidget):
         # User Name
         user_lbl = QLabel("Dr. Thiyangi Madushika")
         user_lbl.setAlignment(Qt.AlignCenter)
-        user_lbl.setStyleSheet("font-size: 12px; color: #666; margin-top: 5px;")
+        user_lbl.setStyleSheet("font-size: 12px; color: #94A3B8; margin-top: 4px; font-weight: 500; border: none;")
         header_main_layout.addWidget(user_lbl)
 
         layout.addWidget(header)
+        layout.addSpacing(8)
 
         # 2. Navigation
         self.btn_group = []
@@ -99,7 +108,7 @@ class Sidebar(QWidget):
         self.add_nav_button(layout, "Treatments", "treatments", "fa5s.stethoscope")
         #self.add_nav_button(layout, "Medicines", "medicines", "fa5s.medkit")
         #self.add_nav_button(layout, "Inventory", "inventory", "fa5s.cubes")
-        #self.add_nav_button(layout, "Reports", "reports", "fa5s.chart-bar")
+        self.add_nav_button(layout, "Reports", "reports", "fa5s.chart-bar")
         self.add_nav_button(layout, "Schedule", "schedule", "fa5s.calendar-alt")
         self.add_nav_button(layout, "Complaints", "complaints", "fa5s.exclamation-circle")
         self.add_nav_button(layout, "GCE", "gce", "fa5s.stethoscope")
@@ -110,30 +119,29 @@ class Sidebar(QWidget):
         self.add_nav_button(layout, "Employees", "employees", "fa5s.id-card")
 
         # Footer
-        footer_lbl = QLabel("Ver 1.0")
+        footer_lbl = QLabel("Vet Vibe • v1.1")
         footer_lbl.setAlignment(Qt.AlignCenter)
-        footer_lbl.setStyleSheet("color: #444; padding: 10px;")
+        footer_lbl.setStyleSheet("color: #475569; font-size: 11px; padding: 12px; font-weight: 500;")
         layout.addWidget(footer_lbl)
 
     def add_nav_button(self, layout, text, page_id, icon_name, checked=False):
-        icon = qta.icon(icon_name, color="#a0a0a0")
-        btn = QPushButton(text)
+        icon = qta.icon(icon_name, color="#FFFFFF" if checked else "#94A3B8")
+        btn = QPushButton(f"  {text}")
         btn.setIcon(icon)
-        btn.setIconSize(QSize(20, 20))
+        btn.setIconSize(QSize(18, 18))
+        btn.setCursor(Qt.PointingHandCursor)
         btn.setCheckable(True)
         btn.setChecked(checked)
         btn.setProperty("page_id", page_id)
+        btn.setProperty("icon_name", icon_name)
         btn.clicked.connect(lambda: self.on_btn_clicked(btn))
-        
-        # Helper to change icon color on check state
-        # Note: Dynamic icon coloring in PySide pushbuttons via QSS is tricky, 
-        # so for now we stick to a static color or simple switch.
-        
+
         layout.addWidget(btn)
         self.btn_group.append(btn)
 
     def on_btn_clicked(self, clicked_btn):
         for btn in self.btn_group:
-            btn.setChecked(False)
-        clicked_btn.setChecked(True)
+            is_active = btn is clicked_btn
+            btn.setChecked(is_active)
+            btn.setIcon(qta.icon(btn.property("icon_name"), color="#FFFFFF" if is_active else "#94A3B8"))
         self.page_selected.emit(clicked_btn.property("page_id"))

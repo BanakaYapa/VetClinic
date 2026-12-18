@@ -1,10 +1,12 @@
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                                QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, 
-                               QHeaderView, QGroupBox, QStackedWidget)
+                               QHeaderView, QGroupBox, QStackedWidget, QFrame)
 from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QIcon
 import qtawesome as qta
 from ui.custom_dialogs import RecordDetailsDialog, ConfirmationDialog
+from ui.theme import (COLORS, card_container_qss, modern_table_qss,
+                      search_input_qss, primary_button_qss, outline_button_qss, icon_button_qss)
 
 class PatientListView(QWidget):
     patient_selected = Signal(int) # Emits patient_id
@@ -21,29 +23,16 @@ class PatientListView(QWidget):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search by Name or Owner...")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setStyleSheet("""
-            QLineEdit {
-                padding: 10px 15px;
-                border: 1px solid #ddd;
-                border-radius: 20px;
-                background-color: white;
-                font-size: 14px;
-                color: #333;
-            }
-            QLineEdit:focus { border: 2px solid #3F51B5; }
-        """)
+        self.search_input.setStyleSheet(search_input_qss())
         self.search_input.textChanged.connect(self.load_patients)
         search_layout.addWidget(self.search_input)
         
         self.refresh_btn = QPushButton()
-        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color='#888'))
-        self.refresh_btn.setIconSize(QSize(16, 16))
+        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.refresh_btn.setIconSize(QSize(15, 15))
         self.refresh_btn.setToolTip("Refresh List")
         self.refresh_btn.setCursor(Qt.PointingHandCursor)
-        self.refresh_btn.setStyleSheet("""
-            QPushButton { background: transparent; border: none; padding: 6px; }
-            QPushButton:hover { background-color: #f0f0f0; border-radius: 4px; }
-        """)
+        self.refresh_btn.setStyleSheet(icon_button_qss())
         self.refresh_btn.clicked.connect(self.load_patients)
         search_layout.addWidget(self.refresh_btn)
         
@@ -105,12 +94,13 @@ class TreatmentListView(QWidget):
         self.db = db_manager
         
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(15)
         
         # Header
         header_layout = QHBoxLayout()
         title = QLabel("Global Treatment History")
-        title.setStyleSheet("font-size: 18px; font-weight: bold; color: #333;")
+        title.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
         header_layout.addWidget(title)
         
         header_layout.addStretch()
@@ -118,65 +108,45 @@ class TreatmentListView(QWidget):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search by Animal Name...")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setFixedWidth(300)
-        self.search_input.setStyleSheet("""
-            QLineEdit {
-                padding: 10px 15px;
-                border: 1px solid #ddd;
-                border-radius: 20px;
-                background-color: white;
-                font-size: 14px;
-                color: #333;
-            }
-            QLineEdit:focus { border: 2px solid #3F51B5; }
-        """)
+        self.search_input.setFixedWidth(280)
+        self.search_input.setStyleSheet(search_input_qss())
         self.search_input.textChanged.connect(self.load_treatments)
         header_layout.addWidget(self.search_input)
         
         self.refresh_btn = QPushButton()
-        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color='#888'))
-        self.refresh_btn.setIconSize(QSize(16, 16))
+        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.refresh_btn.setIconSize(QSize(15, 15))
         self.refresh_btn.setToolTip("Refresh List")
         self.refresh_btn.setCursor(Qt.PointingHandCursor)
-        self.refresh_btn.setStyleSheet("""
-            QPushButton { background: transparent; border: none; padding: 6px; }
-            QPushButton:hover { background-color: #f0f0f0; border-radius: 4px; }
-        """)
+        self.refresh_btn.setStyleSheet(icon_button_qss())
         self.refresh_btn.clicked.connect(self.load_treatments)
         header_layout.addWidget(self.refresh_btn)
         
-        self.btn_view = QPushButton("View Details")
+        self.btn_view = QPushButton(" View Details")
         self.btn_view.setIcon(qta.icon('fa5s.eye', color='white'))
         self.btn_view.setCursor(Qt.PointingHandCursor)
         self.btn_view.setEnabled(False)
-        self.btn_view.setStyleSheet("""
-            QPushButton {
-                background-color: #3F51B5; color: white; padding: 8px 16px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:disabled { background-color: #ccc; }
-            QPushButton:hover { background-color: #303F9F; }
-        """)
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
         self.btn_view.clicked.connect(self.on_view_details)
         header_layout.addWidget(self.btn_view)
 
-        self.btn_delete = QPushButton("Delete Record")
-        self.btn_delete.setIcon(qta.icon('fa5s.trash-alt', color='#ef5350'))
+        self.btn_delete = QPushButton(" Delete Record")
+        self.btn_delete.setIcon(qta.icon('fa5s.trash-alt', color=COLORS['danger']))
         self.btn_delete.setCursor(Qt.PointingHandCursor)
         self.btn_delete.setEnabled(False)
-        self.btn_delete.setStyleSheet("""
-            QPushButton {
-                background-color: transparent; border: 1px solid #ef5350; color: #ef5350; 
-                padding: 7px 15px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:disabled { border-color: #ccc; color: #ccc; }
-            QPushButton:hover { background-color: rgba(239, 83, 80, 0.1); }
-        """)
+        self.btn_delete.setStyleSheet(outline_button_qss())
         self.btn_delete.clicked.connect(self.on_delete_record)
         header_layout.addWidget(self.btn_delete)
         
         layout.addLayout(header_layout)
 
-        # Table
+        # Table in Card Container
+        card = QFrame()
+        card.setObjectName("TreatmentsCard")
+        card.setStyleSheet(card_container_qss("TreatmentsCard"))
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(10, 10, 10, 10)
+
         self.table = QTableWidget()
         self.table.setFocusPolicy(Qt.NoFocus)
         self.table.setColumnCount(8)
@@ -186,17 +156,15 @@ class TreatmentListView(QWidget):
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setWordWrap(True)
-        self.table.verticalHeader().setSectionResizeMode(QHeaderView.Interactive)
-        self.table.verticalHeader().setMinimumSectionSize(30)
-        # Apply light theme style with transparency for watermark
-        self.table.setStyleSheet("""
-            QTableWidget { border: none; gridline-color: #eee; background-color: transparent; color: #333; outline: none; }
-            QHeaderView::section { background-color: rgba(249, 249, 249, 0.8); border: none; padding: 10px; font-weight: bold; color: #555; }
-            QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
-        """)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(42)
+        self.table.setStyleSheet(modern_table_qss())
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
         self.table.cellDoubleClicked.connect(self.on_view_details)
-        layout.addWidget(self.table)
+        card_layout.addWidget(self.table)
+        layout.addWidget(card)
         
         self.load_treatments()
 
@@ -347,58 +315,53 @@ class ComplaintListView(QWidget):
         self.db = db_manager
         
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(15)
         
         # Header Row
         header_layout = QHBoxLayout()
         header_lbl = QLabel("Complaint Management")
-        header_lbl.setStyleSheet("font-size: 20px; font-weight: bold; color: #333;")
+        header_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
         header_layout.addWidget(header_lbl)
         header_layout.addStretch()
         
         self.btn_add = QPushButton("+ Register Complaint")
         self.btn_add.setCursor(Qt.PointingHandCursor)
-        self.btn_add.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #E65100, stop:1 #FF9800);
-                color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:hover { background-color: #EF6C00; }
-        """)
+        self.btn_add.setStyleSheet(primary_button_qss("#D97706", "#F59E0B"))
         header_layout.addWidget(self.btn_add)
 
-        self.btn_view = QPushButton("View Details")
+        self.btn_view = QPushButton(" View Details")
         self.btn_view.setIcon(qta.icon('fa5s.eye', color='white'))
         self.btn_view.setCursor(Qt.PointingHandCursor)
         self.btn_view.setEnabled(False)
-        self.btn_view.setStyleSheet("""
-            QPushButton {
-                background-color: #3F51B5; color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:disabled { background-color: #ccc; }
-            QPushButton:hover { background-color: #303F9F; }
-        """)
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
         self.btn_view.clicked.connect(self.on_view_details)
         header_layout.addWidget(self.btn_view)
 
         layout.addLayout(header_layout)
 
-        # Table
+        # Table Card
+        card = QFrame()
+        card.setObjectName("ComplaintsCard")
+        card.setStyleSheet(card_container_qss("ComplaintsCard"))
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(10, 10, 10, 10)
+
         self.table = QTableWidget()
+        self.table.setFocusPolicy(Qt.NoFocus)
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(["ID", "Customer", "Pet", "Date", "Status", "Description"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setWordWrap(True)
-        self.table.verticalHeader().setSectionResizeMode(QHeaderView.Interactive)
-        self.table.verticalHeader().setMinimumSectionSize(30)
-        self.table.setStyleSheet("""
-            QTableWidget { border: none; gridline-color: #eee; background-color: transparent; color: #333; }
-            QHeaderView::section { background-color: rgba(249, 249, 249, 0.8); border: none; padding: 10px; font-weight: bold; color: #555; }
-            QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
-        """)
-        layout.addWidget(self.table)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(42)
+        self.table.setStyleSheet(modern_table_qss("#FEF3C7", "#B45309"))
+        card_layout.addWidget(self.table)
+        layout.addWidget(card)
         
         # Bottom Actions
         bottom_layout = QHBoxLayout()
@@ -406,18 +369,14 @@ class ComplaintListView(QWidget):
         
         self.btn_resolve = QPushButton("Mark Resolved")
         self.btn_resolve.setEnabled(False)
-        self.btn_resolve.setStyleSheet("""
-            QPushButton { background-color: #4CAF50; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; }
-            QPushButton:disabled { background-color: #ccc; }
-        """)
+        self.btn_resolve.setCursor(Qt.PointingHandCursor)
+        self.btn_resolve.setStyleSheet(primary_button_qss(COLORS['success_dark'], COLORS['success']))
         bottom_layout.addWidget(self.btn_resolve)
         
         self.btn_delete = QPushButton("Delete")
         self.btn_delete.setEnabled(False)
-        self.btn_delete.setStyleSheet("""
-            QPushButton { background-color: #f44336; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; }
-            QPushButton:disabled { background-color: #ccc; }
-        """)
+        self.btn_delete.setCursor(Qt.PointingHandCursor)
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
         bottom_layout.addWidget(self.btn_delete)
         
         layout.addLayout(bottom_layout)
@@ -474,65 +433,48 @@ class GceListView(QWidget):
         self.db = db_manager
         
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(15)
         
         # Header Row
         header_layout = QHBoxLayout()
         header_lbl = QLabel("General Clinic Examination (GCE)")
-        header_lbl.setStyleSheet("font-size: 20px; font-weight: bold; color: #333;")
+        header_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
         header_layout.addWidget(header_lbl)
         header_layout.addStretch()
         
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Search by Patient Name...")
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.setFixedWidth(260)
+        self.search_input.setStyleSheet(search_input_qss(COLORS['indigo']))
+        self.search_input.textChanged.connect(self.load_gce)
+        header_layout.addWidget(self.search_input)
+
         self.btn_add = QPushButton("+ New Examination")
         self.btn_add.setCursor(Qt.PointingHandCursor)
-        self.btn_add.setStyleSheet("""
-            QPushButton {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #3F51B5, stop:1 #7986CB);
-                color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:hover { opacity: 0.9; }
-        """)
+        self.btn_add.setStyleSheet(primary_button_qss(COLORS['indigo'], "#6366F1"))
         header_layout.addWidget(self.btn_add)
 
-        self.btn_view = QPushButton("View Details")
+        self.btn_view = QPushButton(" View Details")
         self.btn_view.setIcon(qta.icon('fa5s.eye', color='white'))
         self.btn_view.setCursor(Qt.PointingHandCursor)
         self.btn_view.setEnabled(False)
-        self.btn_view.setStyleSheet("""
-            QPushButton {
-                background-color: #3F51B5; color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold;
-            }
-            QPushButton:disabled { background-color: #ccc; }
-            QPushButton:hover { background-color: #303F9F; }
-        """)
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
         self.btn_view.clicked.connect(self.on_view_details)
         header_layout.addWidget(self.btn_view)
 
         layout.addLayout(header_layout)
 
-        # Search Bar
-        search_layout = QHBoxLayout()
-        self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search by Patient Name...")
-        self.search_input.setClearButtonEnabled(True)
-        self.search_input.setFixedWidth(300)
-        self.search_input.setStyleSheet("""
-            QLineEdit {
-                padding: 10px 15px;
-                border: 1px solid #ddd;
-                border-radius: 20px;
-                background-color: white;
-            }
-            QLineEdit:focus { border: 2px solid #3F51B5; }
-        """)
-        self.search_input.textChanged.connect(self.load_gce)
-        search_layout.addWidget(self.search_input)
-        search_layout.addStretch()
-        layout.addLayout(search_layout)
+        # Table Card
+        card = QFrame()
+        card.setObjectName("GceCard")
+        card.setStyleSheet(card_container_qss("GceCard"))
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(10, 10, 10, 10)
 
-        # Table
         self.table = QTableWidget()
+        self.table.setFocusPolicy(Qt.NoFocus)
         self.table.setColumnCount(5)
         self.table.setHorizontalHeaderLabels(["ID", "Date", "Patient", "Temp (°C)", "Examination Details"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
@@ -541,14 +483,13 @@ class GceListView(QWidget):
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.setWordWrap(True)
-        self.table.verticalHeader().setSectionResizeMode(QHeaderView.Interactive)
-        self.table.verticalHeader().setMinimumSectionSize(30)
-        self.table.setStyleSheet("""
-            QTableWidget { border: none; gridline-color: #eee; background-color: transparent; }
-            QHeaderView::section { background-color: #f9f9f9; border: none; padding: 10px; font-weight: bold; }
-            QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
-        """)
-        layout.addWidget(self.table)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(42)
+        self.table.setStyleSheet(modern_table_qss("#E0E7FF", "#3730A3"))
+        card_layout.addWidget(self.table)
+        layout.addWidget(card)
         
         # Bottom Actions
         bottom_layout = QHBoxLayout()
@@ -556,10 +497,8 @@ class GceListView(QWidget):
         
         self.btn_delete = QPushButton("Delete")
         self.btn_delete.setEnabled(False)
-        self.btn_delete.setStyleSheet("""
-            QPushButton { background-color: #f44336; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; }
-            QPushButton:disabled { background-color: #ccc; }
-        """)
+        self.btn_delete.setCursor(Qt.PointingHandCursor)
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
         bottom_layout.addWidget(self.btn_delete)
         layout.addLayout(bottom_layout)
         
