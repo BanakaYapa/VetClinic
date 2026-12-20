@@ -599,6 +599,56 @@ class DatabaseManager:
         columns = [col[0] for col in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
+    # --- Backup & Restore ---
+    def backup_database(self, dest_path):
+        """Creates a consistent atomic backup of the SQLite database."""
+        if not dest_path:
+            return False
+        dest_conn = None
+        try:
+            conn = self.connect()
+            conn.commit()
+            dest_conn = sqlite3.connect(dest_path)
+            conn.backup(dest_conn)
+            return True
+        except sqlite3.Error as e:
+            print(f"Error backing up database: {e}")
+            return False
+        finally:
+            if dest_conn:
+                dest_conn.close()
+
+    def restore_database(self, src_path):
+        """Validates and restores the database from a backup file."""
+        if not src_path or not os.path.exists(src_path):
+            return False, "Backup file not found."
+        src_conn = None
+        try:
+            src_conn = sqlite3.connect(src_path)
+            check = src_conn.execute("PRAGMA quick_check").fetchone()
+            if not check or check[0] != "ok":
+                return False, "Selected file is not a valid SQLite database."
+
+            tables = {
+                row[0]
+                for row in src_conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            if "patients" not in tables:
+                return False, "Selected database does not contain Vet Vibe clinic tables."
+
+            conn = self.connect()
+            conn.commit()
+            src_conn.backup(conn)
+            self.initialize_db()
+            return True, "Database restored successfully."
+        except sqlite3.Error as e:
+            return False, f"Database error: {e}"
+        finally:
+            if src_conn:
+                src_conn.close()
+
 if __name__ == "__main__":
     # Test initialization
     db = DatabaseManager()

@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
-                               QPushButton, QStackedWidget, QLabel, QFrame, QMenu, QWidgetAction, QMessageBox)
+                               QPushButton, QStackedWidget, QLabel, QFrame, QMenu,
+                               QWidgetAction, QMessageBox, QFileDialog)
 from PySide6.QtCore import Qt, QDate, QSize
 import qtawesome as qta
 from ui.sidebar import Sidebar
@@ -162,45 +163,59 @@ class MainWindow(QMainWindow):
         admin_menu.setStyleSheet("""
             QMenu {
                 background-color: white;
-                border: 1px solid #ddd;
-                border-radius: 8px;
-                padding: 5px;
+                border: 1px solid #E2E8F0;
+                border-radius: 12px;
+                padding: 6px;
             }
         """)
-        
-        # Embed Stylish Button using QWidgetAction
-        clear_cache_action = QWidgetAction(admin_menu)
-        
+
+        menu_action = QWidgetAction(admin_menu)
         btn_container = QWidget()
         btn_layout = QVBoxLayout(btn_container)
-        btn_layout.setContentsMargins(5, 5, 5, 5)
-        
-        stylish_btn = QPushButton(" Clear Cache")
-        stylish_btn.setIcon(qta.icon("fa5s.broom", color="#ff7961"))
-        stylish_btn.setCursor(Qt.PointingHandCursor)
-        stylish_btn.setStyleSheet("""
-            QPushButton { 
-                background-color: rgba(255, 121, 97, 0.1);
-                border: 1px solid rgba(255, 121, 97, 0.3);
-                border-radius: 8px;
-                padding: 8px 15px;
-                font-weight: bold;
-                color: #ff7961;
-            }
-            QPushButton:hover {
-                background-color: rgba(255, 121, 97, 0.2);
-            }
-        """)
-        
-        def on_clear_click():
-            admin_menu.close()
-            self.clear_cache()
-            
-        stylish_btn.clicked.connect(on_clear_click)
-        btn_layout.addWidget(stylish_btn)
-        
-        clear_cache_action.setDefaultWidget(btn_container)
-        admin_menu.addAction(clear_cache_action)
+        btn_layout.setContentsMargins(4, 4, 4, 4)
+        btn_layout.setSpacing(6)
+
+        def add_menu_btn(text, icon_name, color, bg_rgba, border_rgba, hover_rgba, handler):
+            btn = QPushButton(f" {text}")
+            btn.setIcon(qta.icon(icon_name, color=color))
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setMinimumWidth(185)
+            btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {bg_rgba};
+                    border: 1px solid {border_rgba};
+                    border-radius: 8px;
+                    padding: 8px 14px;
+                    font-weight: 600;
+                    font-size: 13px;
+                    color: {color};
+                    text-align: left;
+                }}
+                QPushButton:hover {{
+                    background-color: {hover_rgba};
+                }}
+            """)
+            btn.clicked.connect(lambda: (admin_menu.close(), handler()))
+            btn_layout.addWidget(btn)
+
+        add_menu_btn(
+            "Backup Database", "fa5s.download", "#0284C7",
+            "rgba(2, 132, 199, 0.08)", "rgba(2, 132, 199, 0.25)", "rgba(2, 132, 199, 0.16)",
+            self.backup_database,
+        )
+        add_menu_btn(
+            "Restore Database", "fa5s.upload", "#D97706",
+            "rgba(217, 119, 6, 0.08)", "rgba(217, 119, 6, 0.25)", "rgba(217, 119, 6, 0.16)",
+            self.restore_database,
+        )
+        add_menu_btn(
+            "Clear Cache", "fa5s.broom", "#EF4444",
+            "rgba(239, 68, 68, 0.08)", "rgba(239, 68, 68, 0.25)", "rgba(239, 68, 68, 0.16)",
+            self.clear_cache,
+        )
+
+        menu_action.setDefaultWidget(btn_container)
+        admin_menu.addAction(menu_action)
         
         btn_user.setMenu(admin_menu)
         tb_layout.addWidget(btn_user)
@@ -489,6 +504,52 @@ class MainWindow(QMainWindow):
             if self.db.delete_gce(gce_id):
                 self.gce_page.load_gce()
                 Toast.show_message(self, "GCE record deleted.")
+
+    def refresh_all_views(self):
+        self.dashboard_page.refresh()
+        self.patient_list.load_patients()
+        self.treatments_page.load_treatments()
+        self.schedule_page.load_appointments()
+        self.complaints_page.load_complaints()
+        self.gce_page.load_gce()
+        self.employees_page.load_employees()
+        self.reports_page.load_reports()
+        self.selected_patient_id = None
+        self.btn_add_treatment.setEnabled(False)
+        self.btn_edit_client.setEnabled(False)
+        self.btn_delete_client.setEnabled(False)
+
+    def backup_database(self):
+        default_name = f"vet_clinic_backup_{QDate.currentDate().toString('yyyy-MM-dd')}.db"
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, "Backup Clinic Database", default_name, "SQLite Database (*.db)"
+        )
+        if not file_path:
+            return
+        if self.db.backup_database(file_path):
+            Toast.show_message(self, "Database backup saved successfully.")
+        else:
+            QMessageBox.critical(self, "Backup Failed", "Could not save the database backup.")
+
+    def restore_database(self):
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Restore Clinic Database", "", "SQLite Database (*.db *.sqlite3)"
+        )
+        if not file_path:
+            return
+
+        dialog = ConfirmationDialog(
+            self,
+            "Confirm Restore",
+            "Restoring will replace all current clinic records with the selected backup.\n\nProceed?",
+        )
+        if dialog.exec():
+            ok, message = self.db.restore_database(file_path)
+            if ok:
+                self.refresh_all_views()
+                Toast.show_message(self, message)
+            else:
+                QMessageBox.critical(self, "Restore Failed", message)
 
     def clear_cache(self):
         """Clears temporary files (e.g. __pycache__)."""
