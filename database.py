@@ -184,9 +184,42 @@ class DatabaseManager:
         cursor.execute("""
             SELECT * FROM treatments 
             WHERE patient_id = ? 
-            ORDER BY date DESC
+            ORDER BY date DESC, id DESC
         """, (patient_id,))
         return cursor.fetchall()
+
+    def get_patient_gce(self, patient_id):
+        if not self.connection:
+            return []
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT * FROM gce
+            WHERE patient_id = ?
+            ORDER BY date DESC, id DESC
+        """, (patient_id,))
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_patient_appointments(self, patient_id):
+        if not self.connection:
+            return []
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT * FROM appointments
+            WHERE patient_id = ?
+            ORDER BY date DESC, time DESC
+        """, (patient_id,))
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_patient_complaints(self, patient_id):
+        if not self.connection:
+            return []
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT * FROM complaints
+            WHERE patient_id = ?
+            ORDER BY date DESC, id DESC
+        """, (patient_id,))
+        return [dict(r) for r in cursor.fetchall()]
 
     def get_all_treatments(self):
         conn = self.connect()

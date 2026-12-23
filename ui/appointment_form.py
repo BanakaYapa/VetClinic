@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit,
 from PySide6.QtCore import QDate, QTime, Qt, QSize
 
 class AppointmentForm(QDialog):
-    def __init__(self, parent, db_manager, selected_date=None):
+    def __init__(self, parent, db_manager, selected_date=None, patient_id=None):
         super().__init__(parent)
         self.db = db_manager
         
@@ -177,6 +177,10 @@ class AppointmentForm(QDialog):
         patients = self.db.get_all_patients()
         for p in patients:
             self.patient_combo.addItem(f"{p['name']} ({p['species']})", p['id'])
+        if patient_id is not None:
+            idx = self.patient_combo.findData(patient_id)
+            if idx != -1:
+                self.patient_combo.setCurrentIndex(idx)
         
         # Title / Reason
         self.title_input = QLineEdit()

@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit,
 from PySide6.QtCore import QDate, Qt, QSize
 
 class GceForm(QDialog):
-    def __init__(self, parent=None, db_manager=None):
+    def __init__(self, parent=None, db_manager=None, patient_id=None):
         super().__init__(parent)
         self.db = db_manager
         
@@ -113,6 +113,10 @@ class GceForm(QDialog):
         patients = self.db.get_all_patients()
         for p in patients:
             self.patient_combo.addItem(f"{p['name']} ({p['owner_name']})", p['id'])
+        if patient_id is not None:
+            idx = self.patient_combo.findData(patient_id)
+            if idx != -1:
+                self.patient_combo.setCurrentIndex(idx)
 
         self.temp_input = QDoubleSpinBox()
         self.temp_input.setRange(30.0, 45.0)

@@ -10,6 +10,7 @@ from ui.theme import (COLORS, card_container_qss, modern_table_qss,
 
 class PatientListView(QWidget):
     patient_selected = Signal(int) # Emits patient_id
+    patient_activated = Signal(int) # Emits patient_id on double-click
 
     def __init__(self, db_manager):
         super().__init__()
@@ -55,6 +56,7 @@ class PatientListView(QWidget):
             QTableWidget::item { padding: 10px; border-bottom: 1px solid #f0f0f0; }
         """)
         self.table.cellClicked.connect(self.on_row_click)
+        self.table.cellDoubleClicked.connect(self.on_row_double_click)
         layout.addWidget(self.table)
         
         self.load_patients()
@@ -85,6 +87,11 @@ class PatientListView(QWidget):
     def on_row_click(self, row, col):
         patient_id = int(self.table.item(row, 0).text())
         self.patient_selected.emit(patient_id)
+
+    def on_row_double_click(self, row, col):
+        patient_id = int(self.table.item(row, 0).text())
+        self.patient_selected.emit(patient_id)
+        self.patient_activated.emit(patient_id)
 
 class TreatmentListView(QWidget):
     treatments_changed = Signal()

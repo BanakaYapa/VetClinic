@@ -17,6 +17,7 @@ from ui.toast import Toast
 from ui.employee_form import EmployeeForm
 from ui.employee_view import EmployeeListView
 from ui.reports_view import ReportsView
+from ui.patient_profile_dialog import PatientProfileDialog
 from ui.theme import COLORS, card_container_qss, modern_table_qss, primary_button_qss
 
 class MainWindow(QMainWindow):
@@ -266,6 +267,16 @@ class MainWindow(QMainWindow):
         self.btn_add_treatment.clicked.connect(self.open_add_treatment)
         actions_layout.addWidget(self.btn_add_treatment)
 
+        # View Profile Button
+        self.btn_view_profile = QPushButton(" View Profile")
+        self.btn_view_profile.setIcon(qta.icon("fa5s.id-badge", color="white"))
+        self.btn_view_profile.setIconSize(QSize(15, 15))
+        self.btn_view_profile.setEnabled(False)
+        self.btn_view_profile.setCursor(Qt.PointingHandCursor)
+        self.btn_view_profile.setStyleSheet(primary_button_qss(COLORS["indigo"], "#6366F1"))
+        self.btn_view_profile.clicked.connect(self.open_patient_profile)
+        actions_layout.addWidget(self.btn_view_profile)
+
         
         actions_layout.addStretch() # Push buttons to left
         layout.addLayout(actions_layout)
@@ -279,6 +290,7 @@ class MainWindow(QMainWindow):
         
         self.patient_list = PatientListView(self.db)
         self.patient_list.patient_selected.connect(self.on_patient_selected)
+        self.patient_list.patient_activated.connect(self.open_patient_profile)
         self.patient_list.table.setFocusPolicy(Qt.NoFocus)
         self.patient_list.table.setShowGrid(False)
         self.patient_list.table.setAlternatingRowColors(True)
@@ -441,8 +453,20 @@ class MainWindow(QMainWindow):
     def on_patient_selected(self, patient_id):
         self.selected_patient_id = patient_id
         self.btn_add_treatment.setEnabled(True)
+        self.btn_view_profile.setEnabled(True)
         self.btn_edit_client.setEnabled(True)
         self.btn_delete_client.setEnabled(True)
+
+    def open_patient_profile(self, patient_id=None):
+        if isinstance(patient_id, bool) or patient_id is None:
+            pid = self.selected_patient_id
+        else:
+            pid = patient_id
+        if not pid:
+            return
+        dlg = PatientProfileDialog(self, self.db, pid)
+        dlg.data_changed.connect(self.dashboard_page.refresh)
+        dlg.exec()
 
     def delete_current_client(self):
         if not self.selected_patient_id:
@@ -516,6 +540,7 @@ class MainWindow(QMainWindow):
         self.reports_page.load_reports()
         self.selected_patient_id = None
         self.btn_add_treatment.setEnabled(False)
+        self.btn_view_profile.setEnabled(False)
         self.btn_edit_client.setEnabled(False)
         self.btn_delete_client.setEnabled(False)
 
