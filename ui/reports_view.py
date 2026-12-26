@@ -22,47 +22,34 @@ class ReportsView(QWidget):
 
         # Header & Filter Bar
         header = QHBoxLayout()
-        title = QLabel("Clinic Reports & Analytics")
-        title.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
-        header.addWidget(title)
+        self.title_lbl = QLabel("Clinic Reports & Analytics")
+        header.addWidget(self.title_lbl)
         header.addStretch()
 
         self.all_time_cb = QCheckBox("All Time")
         self.all_time_cb.setChecked(True)
         self.all_time_cb.setCursor(Qt.PointingHandCursor)
-        self.all_time_cb.setStyleSheet("font-size: 13px; color: #444; font-weight: 500;")
         self.all_time_cb.toggled.connect(self._on_all_time_toggled)
         header.addWidget(self.all_time_cb)
 
-        date_style = """
-            QDateEdit {
-                background-color: white; border: 1px solid #ddd; border-radius: 8px;
-                padding: 6px 10px; color: #333; font-size: 13px;
-            }
-            QDateEdit:disabled { background-color: #f0f0f0; color: #999; }
-        """
-        lbl_from = QLabel("From:")
-        lbl_from.setStyleSheet("color: #555; font-size: 13px;")
-        header.addWidget(lbl_from)
+        self.lbl_from = QLabel("From:")
+        header.addWidget(self.lbl_from)
 
         today = QDate.currentDate()
         self.start_date = QDateEdit(QDate(today.year(), today.month(), 1))
         self.start_date.setCalendarPopup(True)
         self.start_date.setDisplayFormat("yyyy-MM-dd")
         self.start_date.setEnabled(False)
-        self.start_date.setStyleSheet(date_style)
         self.start_date.dateChanged.connect(self.load_reports)
         header.addWidget(self.start_date)
 
-        lbl_to = QLabel("To:")
-        lbl_to.setStyleSheet("color: #555; font-size: 13px;")
-        header.addWidget(lbl_to)
+        self.lbl_to = QLabel("To:")
+        header.addWidget(self.lbl_to)
 
         self.end_date = QDateEdit(today)
         self.end_date.setCalendarPopup(True)
         self.end_date.setDisplayFormat("yyyy-MM-dd")
         self.end_date.setEnabled(False)
-        self.end_date.setStyleSheet(date_style)
         self.end_date.dateChanged.connect(self.load_reports)
         header.addWidget(self.end_date)
 
@@ -102,50 +89,73 @@ class ReportsView(QWidget):
         tables_row.setSpacing(20)
 
         # Left Panel: Revenue by Period
-        rev_panel = QFrame()
-        rev_panel.setObjectName("RevPanel")
-        rev_panel.setStyleSheet(card_container_qss("RevPanel"))
-        rev_layout = QVBoxLayout(rev_panel)
+        self.rev_panel = QFrame()
+        self.rev_panel.setObjectName("RevPanel")
+        rev_layout = QVBoxLayout(self.rev_panel)
         rev_layout.setContentsMargins(16, 16, 16, 16)
 
         rev_header = QHBoxLayout()
-        rev_lbl = QLabel("Revenue Breakdown")
-        rev_lbl.setStyleSheet("font-size: 16px; font-weight: 700; color: #0F172A; border: none; background: transparent;")
-        rev_header.addWidget(rev_lbl)
+        self.rev_lbl = QLabel("Revenue Breakdown")
+        rev_header.addWidget(self.rev_lbl)
         rev_header.addStretch()
 
         self.period_combo = QComboBox()
         self.period_combo.addItems(["Monthly", "Daily"])
         self.period_combo.setCursor(Qt.PointingHandCursor)
-        self.period_combo.setStyleSheet("""
-            QComboBox { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 5px 12px; color: #0F172A; font-weight: 500; }
-        """)
         self.period_combo.currentTextChanged.connect(self.load_reports)
         rev_header.addWidget(self.period_combo)
         rev_layout.addLayout(rev_header)
 
         self.revenue_table = self._create_table(["Period", "Treatments", "Revenue (Rs.)"])
         rev_layout.addWidget(self.revenue_table)
-        tables_row.addWidget(rev_panel, 1)
+        tables_row.addWidget(self.rev_panel, 1)
 
         # Right Panel: Top Diagnoses
-        diag_panel = QFrame()
-        diag_panel.setObjectName("DiagPanel")
-        diag_panel.setStyleSheet(card_container_qss("DiagPanel"))
-        diag_layout = QVBoxLayout(diag_panel)
+        self.diag_panel = QFrame()
+        self.diag_panel.setObjectName("DiagPanel")
+        diag_layout = QVBoxLayout(self.diag_panel)
         diag_layout.setContentsMargins(16, 16, 16, 16)
 
-        diag_lbl = QLabel("Top Diagnoses")
-        diag_lbl.setStyleSheet("font-size: 16px; font-weight: 700; color: #0F172A; border: none; background: transparent;")
-        diag_layout.addWidget(diag_lbl)
+        self.diag_lbl = QLabel("Top Diagnoses")
+        diag_layout.addWidget(self.diag_lbl)
 
         self.diagnosis_table = self._create_table(["Diagnosis", "Cases", "Revenue (Rs.)"])
         diag_layout.addWidget(self.diagnosis_table)
-        tables_row.addWidget(diag_panel, 1)
+        tables_row.addWidget(self.diag_panel, 1)
 
         layout.addLayout(tables_row, 1)
 
+        self.apply_theme()
         self.load_reports()
+
+    def apply_theme(self):
+        self.title_lbl.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.all_time_cb.setStyleSheet(f"font-size: 13px; color: {COLORS['text_secondary']}; font-weight: 500;")
+        self.lbl_from.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 13px;")
+        self.lbl_to.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 13px;")
+        date_style = f"""
+            QDateEdit {{
+                background-color: {COLORS['surface']}; border: 1px solid {COLORS['border_strong']}; border-radius: 8px;
+                padding: 6px 10px; color: {COLORS['text_primary']}; font-size: 13px;
+            }}
+            QDateEdit:disabled {{ background-color: {COLORS['surface_subtle']}; color: {COLORS['text_muted']}; }}
+        """
+        self.start_date.setStyleSheet(date_style)
+        self.end_date.setStyleSheet(date_style)
+        self.btn_refresh.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.btn_refresh.setStyleSheet(icon_button_qss())
+        self.btn_export.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        for card in (self.card_revenue, self.card_treatments, self.card_avg, self.card_appts):
+            card.apply_theme()
+        self.rev_panel.setStyleSheet(card_container_qss("RevPanel"))
+        self.diag_panel.setStyleSheet(card_container_qss("DiagPanel"))
+        self.rev_lbl.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {COLORS['text_primary']}; border: none; background: transparent;")
+        self.diag_lbl.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {COLORS['text_primary']}; border: none; background: transparent;")
+        self.period_combo.setStyleSheet(f"""
+            QComboBox {{ background: {COLORS['surface_subtle']}; border: 1px solid {COLORS['border_strong']}; border-radius: 8px; padding: 5px 12px; color: {COLORS['text_primary']}; font-weight: 500; }}
+        """)
+        self.revenue_table.setStyleSheet(modern_table_qss())
+        self.diagnosis_table.setStyleSheet(modern_table_qss())
 
     def _create_table(self, headers):
         table = QTableWidget()

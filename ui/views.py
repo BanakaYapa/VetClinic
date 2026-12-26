@@ -61,6 +61,11 @@ class PatientListView(QWidget):
         
         self.load_patients()
 
+    def apply_theme(self):
+        self.search_input.setStyleSheet(search_input_qss())
+        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.refresh_btn.setStyleSheet(icon_button_qss())
+
     def load_patients(self):
         query = self.search_input.text().strip()
         if query:
@@ -106,9 +111,8 @@ class TreatmentListView(QWidget):
         
         # Header
         header_layout = QHBoxLayout()
-        title = QLabel("Global Treatment History")
-        title.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
-        header_layout.addWidget(title)
+        self.title_lbl = QLabel("Global Treatment History")
+        header_layout.addWidget(self.title_lbl)
         
         header_layout.addStretch()
         
@@ -148,10 +152,9 @@ class TreatmentListView(QWidget):
         layout.addLayout(header_layout)
 
         # Table in Card Container
-        card = QFrame()
-        card.setObjectName("TreatmentsCard")
-        card.setStyleSheet(card_container_qss("TreatmentsCard"))
-        card_layout = QVBoxLayout(card)
+        self.card = QFrame()
+        self.card.setObjectName("TreatmentsCard")
+        card_layout = QVBoxLayout(self.card)
         card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget()
@@ -167,13 +170,23 @@ class TreatmentListView(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(42)
-        self.table.setStyleSheet(modern_table_qss())
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
         self.table.cellDoubleClicked.connect(self.on_view_details)
         card_layout.addWidget(self.table)
-        layout.addWidget(card)
+        layout.addWidget(self.card)
         
+        self.apply_theme()
         self.load_treatments()
+
+    def apply_theme(self):
+        self.title_lbl.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.search_input.setStyleSheet(search_input_qss())
+        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.refresh_btn.setStyleSheet(icon_button_qss())
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        self.btn_delete.setStyleSheet(outline_button_qss())
+        self.card.setStyleSheet(card_container_qss("TreatmentsCard"))
+        self.table.setStyleSheet(modern_table_qss())
 
     def load_treatments(self):
         query = self.search_input.text().strip()
@@ -327,9 +340,8 @@ class ComplaintListView(QWidget):
         
         # Header Row
         header_layout = QHBoxLayout()
-        header_lbl = QLabel("Complaint Management")
-        header_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
-        header_layout.addWidget(header_lbl)
+        self.header_lbl = QLabel("Complaint Management")
+        header_layout.addWidget(self.header_lbl)
         header_layout.addStretch()
         
         self.btn_add = QPushButton("+ Register Complaint")
@@ -348,10 +360,9 @@ class ComplaintListView(QWidget):
         layout.addLayout(header_layout)
 
         # Table Card
-        card = QFrame()
-        card.setObjectName("ComplaintsCard")
-        card.setStyleSheet(card_container_qss("ComplaintsCard"))
-        card_layout = QVBoxLayout(card)
+        self.card = QFrame()
+        self.card.setObjectName("ComplaintsCard")
+        card_layout = QVBoxLayout(self.card)
         card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget()
@@ -366,9 +377,8 @@ class ComplaintListView(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(42)
-        self.table.setStyleSheet(modern_table_qss("#FEF3C7", "#B45309"))
         card_layout.addWidget(self.table)
-        layout.addWidget(card)
+        layout.addWidget(self.card)
         
         # Bottom Actions
         bottom_layout = QHBoxLayout()
@@ -390,7 +400,16 @@ class ComplaintListView(QWidget):
         
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
         self.table.cellDoubleClicked.connect(self.on_view_details)
+        self.apply_theme()
         self.load_complaints()
+
+    def apply_theme(self):
+        self.header_lbl.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.card.setStyleSheet(card_container_qss("ComplaintsCard"))
+        self.table.setStyleSheet(modern_table_qss())
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        self.btn_resolve.setStyleSheet(primary_button_qss(COLORS['success_dark'], COLORS['success']))
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
 
     def load_complaints(self):
         complaints = self.db.get_all_complaints()
@@ -445,9 +464,8 @@ class GceListView(QWidget):
         
         # Header Row
         header_layout = QHBoxLayout()
-        header_lbl = QLabel("General Clinic Examination (GCE)")
-        header_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
-        header_layout.addWidget(header_lbl)
+        self.header_lbl = QLabel("General Clinic Examination (GCE)")
+        header_layout.addWidget(self.header_lbl)
         header_layout.addStretch()
         
         self.search_input = QLineEdit()
@@ -474,10 +492,9 @@ class GceListView(QWidget):
         layout.addLayout(header_layout)
 
         # Table Card
-        card = QFrame()
-        card.setObjectName("GceCard")
-        card.setStyleSheet(card_container_qss("GceCard"))
-        card_layout = QVBoxLayout(card)
+        self.card = QFrame()
+        self.card.setObjectName("GceCard")
+        card_layout = QVBoxLayout(self.card)
         card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget()
@@ -494,9 +511,8 @@ class GceListView(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(42)
-        self.table.setStyleSheet(modern_table_qss("#E0E7FF", "#3730A3"))
         card_layout.addWidget(self.table)
-        layout.addWidget(card)
+        layout.addWidget(self.card)
         
         # Bottom Actions
         bottom_layout = QHBoxLayout()
@@ -511,7 +527,16 @@ class GceListView(QWidget):
         
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
         self.table.cellDoubleClicked.connect(self.on_view_details)
+        self.apply_theme()
         self.load_gce()
+
+    def apply_theme(self):
+        self.header_lbl.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.search_input.setStyleSheet(search_input_qss(COLORS['indigo']))
+        self.card.setStyleSheet(card_container_qss("GceCard"))
+        self.table.setStyleSheet(modern_table_qss())
+        self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
 
     def load_gce(self):
         query = self.search_input.text().strip()

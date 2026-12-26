@@ -3,19 +3,14 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 from PySide6.QtCore import Qt, QTimer, QDate, QTime, QSize
 from PySide6.QtGui import QColor
 import qtawesome as qta
+from ui.theme import COLORS, card_container_qss, icon_button_qss
 
 class StatCard(QFrame):
-    def __init__(self, title, value, subtitle, color, icon_name=None):
+    def __init__(self, title, value, subtitle, color=None, icon_name=None):
         super().__init__()
+        self._accent_color = color  # None means follow text_primary
+        self._icon_name = icon_name
         self.setObjectName("StatCard")
-        self.setStyleSheet(f"""
-            #StatCard {{
-                background-color: rgba(255, 255, 255, 0.94);
-                border-radius: 16px;
-                border: 1px solid #E2E8F0;
-            }}
-            QLabel {{ border: none; background: transparent; }}
-        """)
         self.setMinimumWidth(200)
         
         # Soft elevation shadow
@@ -31,30 +26,47 @@ class StatCard(QFrame):
         layout.setSpacing(6)
         
         top_row = QHBoxLayout()
-        lbl_title = QLabel(title.upper())
-        lbl_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #64748B; letter-spacing: 0.8px;")
-        top_row.addWidget(lbl_title)
+        self.lbl_title = QLabel(title.upper())
+        top_row.addWidget(self.lbl_title)
         top_row.addStretch()
 
+        self.badge = None
         if icon_name:
-            badge = QLabel()
-            badge.setFixedSize(34, 34)
-            badge.setAlignment(Qt.AlignCenter)
-            badge.setPixmap(qta.icon(icon_name, color=color).pixmap(QSize(16, 16)))
-            badge.setStyleSheet(f"background-color: #F1F5F9; border-radius: 10px;")
-            top_row.addWidget(badge)
+            self.badge = QLabel()
+            self.badge.setFixedSize(34, 34)
+            self.badge.setAlignment(Qt.AlignCenter)
+            top_row.addWidget(self.badge)
         layout.addLayout(top_row)
 
         # Value
         self.lbl_value = QLabel(str(value))
-        self.lbl_value.setStyleSheet(f"font-size: 30px; font-weight: 800; color: {color};")
         layout.addWidget(self.lbl_value)
         
         # Subtitle
+        self.lbl_sub = None
         if subtitle:
-            lbl_sub = QLabel(subtitle)
-            lbl_sub.setStyleSheet("font-size: 12px; color: #94A3B8; font-weight: 500;")
-            layout.addWidget(lbl_sub)
+            self.lbl_sub = QLabel(subtitle)
+            layout.addWidget(self.lbl_sub)
+
+        self.apply_theme()
+
+    def apply_theme(self):
+        val_color = self._accent_color or COLORS["text_primary"]
+        self.setStyleSheet(f"""
+            #StatCard {{
+                background-color: {COLORS['surface_translucent']};
+                border-radius: 16px;
+                border: 1px solid {COLORS['border']};
+            }}
+            QLabel {{ border: none; background: transparent; }}
+        """)
+        self.lbl_title.setStyleSheet(f"font-size: 11px; font-weight: 700; color: {COLORS['text_muted']}; letter-spacing: 0.8px;")
+        self.lbl_value.setStyleSheet(f"font-size: 30px; font-weight: 800; color: {val_color};")
+        if self.lbl_sub:
+            self.lbl_sub.setStyleSheet(f"font-size: 12px; color: {COLORS['text_muted']}; font-weight: 500;")
+        if self.badge and self._icon_name:
+            self.badge.setPixmap(qta.icon(self._icon_name, color=val_color).pixmap(QSize(16, 16)))
+            self.badge.setStyleSheet(f"background-color: {COLORS['surface_subtle']}; border-radius: 10px;")
 
     def set_value(self, value):
         self.lbl_value.setText(str(value))
@@ -113,9 +125,8 @@ class Dashboard(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
         
         # HEADER
-        header = QLabel("Overview")
-        header.setStyleSheet("font-size: 22px; font-weight: 700; color: #0F172A;")
-        layout.addWidget(header)
+        self.header_lbl = QLabel("Overview")
+        layout.addWidget(self.header_lbl)
         
         # CARDS ROW
         cards_layout = QHBoxLayout()
@@ -132,7 +143,7 @@ class Dashboard(QWidget):
         patient_count = cursor.fetchone()[0]
         
         self.card_treatments = StatCard("Treatments", treatment_count, "Total records", "#0284C7", "fa5s.stethoscope")
-        self.card_clients = StatCard("Clients", patient_count, "Registered patients", "#0F172A", "fa5s.paw")
+        self.card_clients = StatCard("Clients", patient_count, "Registered patients", None, "fa5s.paw")
         self.card_clock = ClockCard()
         
         cards_layout.addWidget(self.card_clients)
@@ -147,30 +158,23 @@ class Dashboard(QWidget):
         # Activities Header
         act_header_layout = QHBoxLayout()
         
-        sched_lbl = QLabel("Today's Activities")
-        sched_lbl.setStyleSheet("font-size: 17px; font-weight: 700; color: #1E293B;")
-        act_header_layout.addWidget(sched_lbl)
+        self.sched_lbl = QLabel("Today's Activities")
+        act_header_layout.addWidget(self.sched_lbl)
         
         act_header_layout.addStretch()
         
-        refresh_btn = QPushButton()
-        refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color='#64748B'))
-        refresh_btn.setIconSize(QSize(15, 15))
-        refresh_btn.setCursor(Qt.PointingHandCursor)
-        refresh_btn.setToolTip("Refresh Activities")
-        refresh_btn.setStyleSheet("""
-            QPushButton { background: white; border: 1px solid #E2E8F0; border-radius: 10px; padding: 7px 10px; }
-            QPushButton:hover { background-color: #F8FAFC; border-color: #CBD5E1; }
-        """)
-        refresh_btn.clicked.connect(self.load_appointments)
-        act_header_layout.addWidget(refresh_btn)
+        self.refresh_btn = QPushButton()
+        self.refresh_btn.setIconSize(QSize(15, 15))
+        self.refresh_btn.setCursor(Qt.PointingHandCursor)
+        self.refresh_btn.setToolTip("Refresh Activities")
+        self.refresh_btn.clicked.connect(self.load_appointments)
+        act_header_layout.addWidget(self.refresh_btn)
         
         layout.addLayout(act_header_layout)
         
         # Schedule Box
         self.schedule_box = QFrame()
         self.schedule_box.setObjectName("ScheduleBox")
-        self.schedule_box.setStyleSheet("#ScheduleBox { background-color: rgba(255, 255, 255, 0.90); border-radius: 14px; border: 1px solid #E2E8F0; }")
         self.schedule_box.setMinimumHeight(300)
         
         self.sched_layout = QVBoxLayout(self.schedule_box)
@@ -181,6 +185,16 @@ class Dashboard(QWidget):
         layout.addStretch()
         
         # Initial Load
+        self.apply_theme()
+
+    def apply_theme(self):
+        self.header_lbl.setStyleSheet(f"font-size: 22px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.sched_lbl.setStyleSheet(f"font-size: 17px; font-weight: 700; color: {COLORS['text_secondary']};")
+        self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
+        self.refresh_btn.setStyleSheet(icon_button_qss())
+        self.schedule_box.setStyleSheet(card_container_qss("ScheduleBox"))
+        self.card_treatments.apply_theme()
+        self.card_clients.apply_theme()
         self.load_appointments()
 
     def load_appointments(self):
@@ -197,23 +211,23 @@ class Dashboard(QWidget):
         if not appointments:
             msg = QLabel("No appointments scheduled for today.")
             msg.setAlignment(Qt.AlignCenter)
-            msg.setStyleSheet("color: #888; font-size: 14px;")
+            msg.setStyleSheet(f"color: {COLORS['text_muted']}; font-size: 14px; border: none; background: transparent;")
             self.sched_layout.addWidget(msg)
             self.sched_layout.addStretch()
         else:
             for appt in appointments:
                 # Create a modern row widget
                 row = QFrame()
-                row.setStyleSheet("""
-                    QFrame { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; }
-                    QLabel { border: none; background: transparent; }
+                row.setStyleSheet(f"""
+                    QFrame {{ background-color: {COLORS['surface_subtle']}; border: 1px solid {COLORS['border']}; border-radius: 10px; }}
+                    QLabel {{ border: none; background: transparent; }}
                 """)
                 row_layout = QHBoxLayout(row)
                 row_layout.setContentsMargins(16, 11, 16, 11)
                 
                 # Time
                 time_lbl = QLabel(appt['time'])
-                time_lbl.setStyleSheet("font-weight: 700; color: #0284C7; min-width: 56px; font-size: 13px;")
+                time_lbl.setStyleSheet(f"font-weight: 700; color: {COLORS['primary_light']}; min-width: 56px; font-size: 13px;")
                 
                 # Info
                 info_text = f"{appt['title']}"
@@ -221,7 +235,7 @@ class Dashboard(QWidget):
                     info_text += f"  •  {appt['patient_name']}"
                     
                 info_lbl = QLabel(info_text)
-                info_lbl.setStyleSheet("font-size: 14px; color: #0F172A; font-weight: 500;")
+                info_lbl.setStyleSheet(f"font-size: 14px; color: {COLORS['text_primary']}; font-weight: 500;")
                 
                 # Status
                 status = appt.get('status', 'Scheduled')

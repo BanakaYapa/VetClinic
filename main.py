@@ -4,7 +4,7 @@ from PySide6.QtGui import QPalette, QColor
 from PySide6.QtCore import Qt
 from database import DatabaseManager
 from ui.main_window import MainWindow
-from ui.theme import COLORS, GLOBAL_QSS, app_font
+from ui.theme import app_font, theme_manager
 
 def main():
     app = QApplication(sys.argv)
@@ -12,25 +12,9 @@ def main():
     # 1. Force Fusion style & modern typography
     app.setStyle("Fusion")
     app.setFont(app_font())
-    app.setStyleSheet(GLOBAL_QSS)
     
-    # 2. Enforce Static Light Palette
-    palette = QPalette()
-    palette.setColor(QPalette.Window, QColor(COLORS["bg_canvas"]))
-    palette.setColor(QPalette.WindowText, QColor(COLORS["text_primary"]))
-    palette.setColor(QPalette.Base, QColor(COLORS["surface"]))
-    palette.setColor(QPalette.AlternateBase, QColor(COLORS["surface_subtle"]))
-    palette.setColor(QPalette.ToolTipBase, QColor(COLORS["surface"]))
-    palette.setColor(QPalette.ToolTipText, QColor(COLORS["text_primary"]))
-    palette.setColor(QPalette.Text, QColor(COLORS["text_primary"]))
-    palette.setColor(QPalette.Button, QColor(COLORS["surface"]))
-    palette.setColor(QPalette.ButtonText, QColor(COLORS["text_primary"]))
-    palette.setColor(QPalette.BrightText, Qt.red)
-    palette.setColor(QPalette.Link, QColor(COLORS["primary"]))
-    palette.setColor(QPalette.Highlight, QColor(COLORS["primary"]))
-    palette.setColor(QPalette.HighlightedText, Qt.white)
-    
-    app.setPalette(palette)
+    # 2. Apply saved theme (System / Light / Dark)
+    theme_manager.apply_to_app(app)
     
     # Initialize Database
     db_manager = DatabaseManager()

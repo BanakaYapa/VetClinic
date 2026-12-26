@@ -1,13 +1,15 @@
-"""Centralized modern design tokens and QSS helpers for Vet Vibe."""
+"""Centralized modern design tokens, Light/Dark/System theme manager, and QSS helpers."""
 
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtCore import QObject, QSettings, Qt, Signal
+from PySide6.QtGui import QColor, QFontDatabase, QPalette
+from PySide6.QtWidgets import QApplication
 
-# Slate + Sky/Teal brand palette (matches VET VIBE #00ADEF logo)
-COLORS = {
+LIGHT_COLORS = {
     "bg_canvas": "#F1F5F9",
     "surface": "#FFFFFF",
     "surface_translucent": "rgba(255, 255, 255, 0.92)",
     "surface_subtle": "#F8FAFC",
+    "surface_hover": "#F1F5F9",
     "border": "#E2E8F0",
     "border_strong": "#CBD5E1",
     "text_primary": "#0F172A",
@@ -19,6 +21,7 @@ COLORS = {
     "primary": "#0284C7",
     "primary_light": "#0EA5E9",
     "primary_soft": "#E0F2FE",
+    "primary_soft_text": "#0369A1",
     "success": "#10B981",
     "success_dark": "#059669",
     "warning": "#F59E0B",
@@ -26,7 +29,43 @@ COLORS = {
     "danger_dark": "#DC2626",
     "indigo": "#4F46E5",
     "purple": "#7C3AED",
+    "scrollbar": "#CBD5E1",
+    "scrollbar_hover": "#94A3B8",
+    "tab_bg": "#E2E8F0",
 }
+
+DARK_COLORS = {
+    "bg_canvas": "#0B1120",
+    "surface": "#111827",
+    "surface_translucent": "rgba(17, 24, 39, 0.92)",
+    "surface_subtle": "#1E293B",
+    "surface_hover": "#263449",
+    "border": "#1F2937",
+    "border_strong": "#334155",
+    "text_primary": "#F8FAFC",
+    "text_secondary": "#CBD5E1",
+    "text_muted": "#94A3B8",
+    "sidebar_bg": "#070B14",
+    "sidebar_header": "#04070D",
+    "sidebar_hover": "#1E293B",
+    "primary": "#0284C7",
+    "primary_light": "#38BDF8",
+    "primary_soft": "rgba(14, 165, 233, 0.20)",
+    "primary_soft_text": "#7DD3FC",
+    "success": "#10B981",
+    "success_dark": "#059669",
+    "warning": "#F59E0B",
+    "danger": "#EF4444",
+    "danger_dark": "#DC2626",
+    "indigo": "#6366F1",
+    "purple": "#8B5CF6",
+    "scrollbar": "#334155",
+    "scrollbar_hover": "#475569",
+    "tab_bg": "#1E293B",
+}
+
+# Mutable dict kept in sync with the active theme so existing imports stay current
+COLORS = dict(LIGHT_COLORS)
 
 
 def app_font():
@@ -35,40 +74,126 @@ def app_font():
     return font
 
 
-GLOBAL_QSS = f"""
-    QWidget {{
-        font-family: "Helvetica Neue", Arial;
-    }}
-    QScrollBar:vertical {{
-        background: transparent;
-        width: 8px;
-        margin: 4px 0;
-    }}
-    QScrollBar::handle:vertical {{
-        background: #CBD5E1;
-        border-radius: 4px;
-        min-height: 30px;
-    }}
-    QScrollBar::handle:vertical:hover {{
-        background: #94A3B8;
-    }}
-    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
-        height: 0px;
-    }}
-    QScrollBar:horizontal {{
-        background: transparent;
-        height: 8px;
-        margin: 0 4px;
-    }}
-    QScrollBar::handle:horizontal {{
-        background: #CBD5E1;
-        border-radius: 4px;
-        min-width: 30px;
-    }}
-    QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
-        width: 0px;
-    }}
-"""
+def build_global_qss(c=None):
+    c = c or COLORS
+    return f"""
+        QWidget {{
+            font-family: "Helvetica Neue", Arial;
+        }}
+        QScrollBar:vertical {{
+            background: transparent;
+            width: 8px;
+            margin: 4px 0;
+        }}
+        QScrollBar::handle:vertical {{
+            background: {c['scrollbar']};
+            border-radius: 4px;
+            min-height: 30px;
+        }}
+        QScrollBar::handle:vertical:hover {{
+            background: {c['scrollbar_hover']};
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            height: 0px;
+        }}
+        QScrollBar:horizontal {{
+            background: transparent;
+            height: 8px;
+            margin: 0 4px;
+        }}
+        QScrollBar::handle:horizontal {{
+            background: {c['scrollbar']};
+            border-radius: 4px;
+            min-width: 30px;
+        }}
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
+            width: 0px;
+        }}
+    """
+
+
+GLOBAL_QSS = build_global_qss(LIGHT_COLORS)
+
+
+class ThemeManager(QObject):
+    theme_changed = Signal(str)  # emits "light" or "dark"
+
+    def __init__(self):
+        super().__init__()
+        self._settings = QSettings("VetVibe", "VetClinic")
+        saved = self._settings.value("theme_mode", "system")
+        self._mode = saved if saved in ("system", "light", "dark") else "system"
+        self._hooked_app = False
+
+    @property
+    def mode(self):
+        return self._mode
+
+    def is_dark(self):
+        if self._mode == "dark":
+            return True
+        if self._mode == "light":
+            return False
+        app = QApplication.instance()
+        if app is not None:
+            try:
+                return app.styleHints().colorScheme() == Qt.ColorScheme.Dark
+            except Exception:
+                pass
+        return False
+
+    def resolved_theme(self):
+        return "dark" if self.is_dark() else "light"
+
+    def set_mode(self, mode):
+        if mode not in ("system", "light", "dark"):
+            mode = "system"
+        self._mode = mode
+        self._settings.setValue("theme_mode", mode)
+        self.apply_to_app()
+        self.theme_changed.emit(self.resolved_theme())
+
+    def apply_to_app(self, app=None):
+        app = app or QApplication.instance()
+        dark = self.is_dark()
+        palette_src = DARK_COLORS if dark else LIGHT_COLORS
+        COLORS.clear()
+        COLORS.update(palette_src)
+
+        if app is None:
+            return
+
+        if not self._hooked_app:
+            try:
+                app.styleHints().colorSchemeChanged.connect(self._on_system_scheme_changed)
+                self._hooked_app = True
+            except Exception:
+                pass
+
+        palette = QPalette()
+        palette.setColor(QPalette.Window, QColor(COLORS["bg_canvas"]))
+        palette.setColor(QPalette.WindowText, QColor(COLORS["text_primary"]))
+        palette.setColor(QPalette.Base, QColor(COLORS["surface"]))
+        palette.setColor(QPalette.AlternateBase, QColor(COLORS["surface_subtle"]))
+        palette.setColor(QPalette.ToolTipBase, QColor(COLORS["surface"]))
+        palette.setColor(QPalette.ToolTipText, QColor(COLORS["text_primary"]))
+        palette.setColor(QPalette.Text, QColor(COLORS["text_primary"]))
+        palette.setColor(QPalette.Button, QColor(COLORS["surface"]))
+        palette.setColor(QPalette.ButtonText, QColor(COLORS["text_primary"]))
+        palette.setColor(QPalette.BrightText, Qt.red)
+        palette.setColor(QPalette.Link, QColor(COLORS["primary_light"]))
+        palette.setColor(QPalette.Highlight, QColor(COLORS["primary"]))
+        palette.setColor(QPalette.HighlightedText, Qt.white)
+        app.setPalette(palette)
+        app.setStyleSheet(build_global_qss(COLORS))
+
+    def _on_system_scheme_changed(self, _scheme):
+        if self._mode == "system":
+            self.apply_to_app()
+            self.theme_changed.emit(self.resolved_theme())
+
+
+theme_manager = ThemeManager()
 
 
 def card_container_qss(object_name="CardContainer"):
@@ -81,12 +206,14 @@ def card_container_qss(object_name="CardContainer"):
     """
 
 
-def modern_table_qss(accent_soft="#E0F2FE", accent_text="#0369A1"):
+def modern_table_qss(accent_soft=None, accent_text=None):
+    accent_soft = accent_soft or COLORS["primary_soft"]
+    accent_text = accent_text or COLORS["primary_soft_text"]
     return f"""
         QTableWidget {{
             border: none;
             background-color: transparent;
-            alternate-background-color: #F8FAFC;
+            alternate-background-color: {COLORS['surface_subtle']};
             color: {COLORS['text_primary']};
             font-size: 13px;
             outline: none;
@@ -94,7 +221,7 @@ def modern_table_qss(accent_soft="#E0F2FE", accent_text="#0369A1"):
             selection-color: {accent_text};
         }}
         QHeaderView::section {{
-            background-color: #F8FAFC;
+            background-color: {COLORS['surface_subtle']};
             border: none;
             border-bottom: 1px solid {COLORS['border']};
             padding: 12px 10px;
@@ -104,10 +231,10 @@ def modern_table_qss(accent_soft="#E0F2FE", accent_text="#0369A1"):
         }}
         QTableWidget::item {{
             padding: 10px;
-            border-bottom: 1px solid #F1F5F9;
+            border-bottom: 1px solid {COLORS['border']};
         }}
         QTableWidget::item:hover {{
-            background-color: #F1F5F9;
+            background-color: {COLORS['surface_hover']};
         }}
         QTableWidget::item:selected {{
             background-color: {accent_soft};
@@ -116,7 +243,8 @@ def modern_table_qss(accent_soft="#E0F2FE", accent_text="#0369A1"):
     """
 
 
-def search_input_qss(focus_color=COLORS["primary_light"]):
+def search_input_qss(focus_color=None):
+    focus_color = focus_color or COLORS["primary_light"]
     return f"""
         QLineEdit {{
             padding: 9px 16px;
@@ -132,7 +260,9 @@ def search_input_qss(focus_color=COLORS["primary_light"]):
     """
 
 
-def primary_button_qss(start_color=COLORS["primary"], end_color=COLORS["primary_light"]):
+def primary_button_qss(start_color=None, end_color=None):
+    start_color = start_color or COLORS["primary"]
+    end_color = end_color or COLORS["primary_light"]
     return f"""
         QPushButton {{
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {start_color}, stop:1 {end_color});
@@ -147,13 +277,14 @@ def primary_button_qss(start_color=COLORS["primary"], end_color=COLORS["primary_
             background: {start_color};
         }}
         QPushButton:disabled {{
-            background: #CBD5E1;
-            color: #F8FAFC;
+            background: {COLORS['border_strong']};
+            color: {COLORS['text_muted']};
         }}
     """
 
 
-def outline_button_qss(color=COLORS["danger"], hover_bg="rgba(239, 68, 68, 0.08)"):
+def outline_button_qss(color=None, hover_bg="rgba(239, 68, 68, 0.12)"):
+    color = color or COLORS["danger"]
     return f"""
         QPushButton {{
             background-color: {COLORS['surface']};
@@ -168,9 +299,9 @@ def outline_button_qss(color=COLORS["danger"], hover_bg="rgba(239, 68, 68, 0.08)
             background-color: {hover_bg};
         }}
         QPushButton:disabled {{
-            border-color: #CBD5E1;
-            color: #94A3B8;
-            background-color: #F8FAFC;
+            border-color: {COLORS['border_strong']};
+            color: {COLORS['text_muted']};
+            background-color: {COLORS['surface_subtle']};
         }}
     """
 

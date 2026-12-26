@@ -17,30 +17,26 @@ class EmployeeListView(QWidget):
 
         # Header row
         header = QHBoxLayout()
-        lbl = QLabel("Employee Directory")
-        lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
-        header.addWidget(lbl)
+        self.lbl = QLabel("Employee Directory")
+        header.addWidget(self.lbl)
         header.addStretch()
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search by Name or Role...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedWidth(280)
-        self.search_input.setStyleSheet(search_input_qss(COLORS['purple']))
         self.search_input.textChanged.connect(self.load_employees)
         header.addWidget(self.search_input)
 
         self.btn_add = QPushButton("+ Add Employee")
         self.btn_add.setCursor(Qt.PointingHandCursor)
-        self.btn_add.setStyleSheet(primary_button_qss(COLORS['purple'], "#8B5CF6"))
         header.addWidget(self.btn_add)
         layout.addLayout(header)
 
         # Table Card
-        card = QFrame()
-        card.setObjectName("EmployeesCard")
-        card.setStyleSheet(card_container_qss("EmployeesCard"))
-        card_layout = QVBoxLayout(card)
+        self.card = QFrame()
+        self.card.setObjectName("EmployeesCard")
+        card_layout = QVBoxLayout(self.card)
         card_layout.setContentsMargins(10, 10, 10, 10)
 
         self.table = QTableWidget()
@@ -56,10 +52,9 @@ class EmployeeListView(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(42)
-        self.table.setStyleSheet(modern_table_qss("#F3E8FF", "#6D28D9"))
         self.table.itemSelectionChanged.connect(self.on_selection_changed)
         card_layout.addWidget(self.table)
-        layout.addWidget(card)
+        layout.addWidget(self.card)
 
         # Bottom actions
         bottom = QHBoxLayout()
@@ -69,7 +64,6 @@ class EmployeeListView(QWidget):
         self.btn_edit.setIconSize(QSize(15, 15))
         self.btn_edit.setEnabled(False)
         self.btn_edit.setCursor(Qt.PointingHandCursor)
-        self.btn_edit.setStyleSheet(primary_button_qss("#D97706", "#F59E0B"))
         bottom.addWidget(self.btn_edit)
 
         self.btn_delete = QPushButton(" Delete")
@@ -77,11 +71,20 @@ class EmployeeListView(QWidget):
         self.btn_delete.setIconSize(QSize(15, 15))
         self.btn_delete.setEnabled(False)
         self.btn_delete.setCursor(Qt.PointingHandCursor)
-        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
         bottom.addWidget(self.btn_delete)
         layout.addLayout(bottom)
 
+        self.apply_theme()
         self.load_employees()
+
+    def apply_theme(self):
+        self.lbl.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {COLORS['text_primary']};")
+        self.search_input.setStyleSheet(search_input_qss(COLORS['purple']))
+        self.btn_add.setStyleSheet(primary_button_qss(COLORS['purple'], "#8B5CF6"))
+        self.card.setStyleSheet(card_container_qss("EmployeesCard"))
+        self.table.setStyleSheet(modern_table_qss())
+        self.btn_edit.setStyleSheet(primary_button_qss("#D97706", "#F59E0B"))
+        self.btn_delete.setStyleSheet(primary_button_qss(COLORS['danger_dark'], COLORS['danger']))
 
     def load_employees(self):
         query = self.search_input.text().strip()

@@ -60,12 +60,12 @@ class PatientProfileDialog(QDialog):
 
         self.container = QFrame()
         self.container.setObjectName("ProfileContainer")
-        self.container.setStyleSheet("""
-            #ProfileContainer {
-                background-color: #F8FAFC;
+        self.container.setStyleSheet(f"""
+            #ProfileContainer {{
+                background-color: {COLORS['bg_canvas']};
                 border-radius: 16px;
-                border: 1px solid #CBD5E1;
-            }
+                border: 1px solid {COLORS['border_strong']};
+            }}
         """)
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(28)
@@ -170,29 +170,29 @@ class PatientProfileDialog(QDialog):
 
         # Clinical History Tabs
         self.tabs = QTabWidget()
-        self.tabs.setStyleSheet("""
-            QTabWidget::pane {
-                background-color: white;
-                border: 1px solid #E2E8F0;
+        self.tabs.setStyleSheet(f"""
+            QTabWidget::pane {{
+                background-color: {COLORS['surface']};
+                border: 1px solid {COLORS['border']};
                 border-radius: 12px;
                 padding: 8px;
-            }
-            QTabBar::tab {
-                background: #E2E8F0;
-                color: #475569;
+            }}
+            QTabBar::tab {{
+                background: {COLORS['tab_bg']};
+                color: {COLORS['text_secondary']};
                 padding: 9px 18px;
                 margin-right: 6px;
                 border-top-left-radius: 8px;
                 border-top-right-radius: 8px;
                 font-weight: 600;
                 font-size: 13px;
-            }
-            QTabBar::tab:selected {
-                background: white;
-                color: #0284C7;
-                border: 1px solid #E2E8F0;
+            }}
+            QTabBar::tab:selected {{
+                background: {COLORS['surface']};
+                color: {COLORS['primary_light']};
+                border: 1px solid {COLORS['border']};
                 border-bottom: none;
-            }
+            }}
         """)
 
         self.treatments_table = self._make_table(["Date", "Age", "Weight", "Diagnosis", "Details", "Cost"])
@@ -217,12 +217,12 @@ class PatientProfileDialog(QDialog):
         btn_close.setCursor(Qt.PointingHandCursor)
         btn_close.setMinimumWidth(110)
         btn_close.clicked.connect(self.accept)
-        btn_close.setStyleSheet("""
-            QPushButton {
-                background: white; border: 1px solid #CBD5E1; color: #334155;
+        btn_close.setStyleSheet(f"""
+            QPushButton {{
+                background: {COLORS['surface']}; border: 1px solid {COLORS['border_strong']}; color: {COLORS['text_primary']};
                 padding: 8px 18px; border-radius: 10px; font-weight: 600;
-            }
-            QPushButton:hover { background: #F1F5F9; }
+            }}
+            QPushButton:hover {{ background: {COLORS['surface_hover']}; }}
         """)
         footer.addWidget(btn_close)
         body_layout.addLayout(footer)

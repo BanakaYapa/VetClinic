@@ -13,45 +13,40 @@ class StylishCalendar(QCalendarWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setGridVisible(False)
-        self.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader) # Remove week numbers
+        self.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
         self.setNavigationBarVisible(False)
-        
-        # Base style (the rest is handled by paintCell or parent stylesheet)
-        self.setStyleSheet("""
-            QCalendarWidget { border: none; background-color: white; }
-            QCalendarWidget QWidget { alternate-background-color: white; }
-            QAbstractItemView {
-                color: #333;
-                background-color: white;
-                selection-background-color: transparent; /* We handle selection paint */
-                selection-color: #333;
+        self.apply_theme()
+
+    def apply_theme(self):
+        self.setStyleSheet(f"""
+            QCalendarWidget {{ border: none; background-color: {COLORS['surface']}; }}
+            QCalendarWidget QWidget {{ alternate-background-color: {COLORS['surface']}; }}
+            QAbstractItemView {{
+                color: {COLORS['text_primary']};
+                background-color: {COLORS['surface']};
+                selection-background-color: transparent;
+                selection-color: {COLORS['text_primary']};
                 outline: 0;
                 border: none;
-            }
+            }}
         """)
 
     def paintCell(self, painter, rect, date):
-        # Only paint dates in the current month
         if date.month() != self.monthShown() or date.year() != self.yearShown():
-            return # Skip painting (blank)
+            return
 
         painter.save()
         painter.setRenderHint(painter.RenderHint.Antialiasing)
 
-        # Draw Selection (Custom Rounded Rect/Circle)
         if date == self.selectedDate():
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor("#1976D2"))
-            # IDK, maybe a rounded rect matches the theme better than a circle
-            painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), 4, 4)
-            painter.setPen(QColor("white")) # Text color for selected
+            painter.setBrush(QColor(COLORS["primary"]))
+            painter.drawRoundedRect(rect.adjusted(2, 2, -2, -2), 6, 6)
+            painter.setPen(QColor("white"))
         else:
-            painter.setPen(QColor("#333")) # Normal text color
+            painter.setPen(QColor(COLORS["text_primary"]))
 
-        # Draw Day Number
-        # Centered text
         painter.drawText(rect, Qt.AlignCenter, str(date.day()))
-        
         painter.restore()
 
 class AppointmentWidget(QFrame):
@@ -66,19 +61,19 @@ class AppointmentWidget(QFrame):
         self.appt_id = appt_data['id']
         self.status_callback = status_callback
 
-        # Semi-transparent white to show watermark but keep readability
-        self.setStyleSheet("background-color: rgba(255, 255, 255, 0.7); border-radius: 6px; border: 1px solid #e0e0e0;")
+        # Semi-transparent surface to show watermark but keep readability
+        self.setStyleSheet(f"background-color: {COLORS['surface_subtle']}; border-radius: 10px; border: 1px solid {COLORS['border']};")
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setContentsMargins(12, 10, 12, 10)
         
         # Details
         info_layout = QVBoxLayout()
         title_lbl = QLabel(f"{appt_data['time']} - {appt_data['title']}")
-        title_lbl.setStyleSheet("font-weight: bold; color: #333; font-size: 14px; border: none;")
+        title_lbl.setStyleSheet(f"font-weight: bold; color: {COLORS['text_primary']}; font-size: 14px; border: none; background: transparent;")
         
         patient_name = appt_data['patient_name'] if appt_data.get('patient_name') else "General Event"
         u_subtitle = QLabel(f"Patient: {patient_name}")
-        u_subtitle.setStyleSheet("color: #666; font-size: 12px; border: none;")
+        u_subtitle.setStyleSheet(f"color: {COLORS['text_muted']}; font-size: 12px; border: none; background: transparent;")
         
         info_layout.addWidget(title_lbl)
         info_layout.addWidget(u_subtitle)
@@ -161,10 +156,9 @@ class ScheduleView(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
         
         # Left: Calendar Card
-        left_panel = QFrame()
-        left_panel.setObjectName("CalendarCard")
-        left_panel.setStyleSheet(card_container_qss("CalendarCard"))
-        left_layout = QVBoxLayout(left_panel)
+        self.left_panel = QFrame()
+        self.left_panel.setObjectName("CalendarCard")
+        left_layout = QVBoxLayout(self.left_panel)
         left_layout.setContentsMargins(18, 18, 18, 18)
         
         # Custom Navigation
@@ -233,14 +227,10 @@ class ScheduleView(QWidget):
         nav_layout.addStretch()
         
         # Today Button
-        btn_today = QPushButton("Today")
-        btn_today.setCursor(Qt.PointingHandCursor)
-        btn_today.setStyleSheet("""
-            QPushButton { background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 5px 10px; color: #333; }
-            QPushButton:hover { background-color: #e0e0e0; }
-        """)
-        btn_today.clicked.connect(self.go_to_today)
-        nav_layout.addWidget(btn_today)
+        self.btn_today = QPushButton("Today")
+        self.btn_today.setCursor(Qt.PointingHandCursor)
+        self.btn_today.clicked.connect(self.go_to_today)
+        nav_layout.addWidget(self.btn_today)
         
         left_layout.addLayout(nav_layout)
         
@@ -251,33 +241,29 @@ class ScheduleView(QWidget):
         left_layout.addWidget(self.calendar)
         
         # Legend or Info
-        help_lbl = QLabel("Select a date to view or add appointments.")
-        help_lbl.setStyleSheet("color: #777; font-style: italic; margin-top: 10px;")
-        left_layout.addWidget(help_lbl)
+        self.help_lbl = QLabel("Select a date to view or add appointments.")
+        left_layout.addWidget(self.help_lbl)
         
         left_layout.addStretch()
-        layout.addWidget(left_panel, stretch=1)
+        layout.addWidget(self.left_panel, stretch=1)
         
         # Right: Agenda List Card
-        right_panel = QFrame()
-        right_panel.setObjectName("AgendaCard")
-        right_panel.setStyleSheet(card_container_qss("AgendaCard"))
-        right_layout = QVBoxLayout(right_panel)
+        self.right_panel = QFrame()
+        self.right_panel.setObjectName("AgendaCard")
+        right_layout = QVBoxLayout(self.right_panel)
         right_layout.setContentsMargins(18, 18, 18, 18)
         
         # Header
         header_layout = QHBoxLayout()
         self.date_label = QLabel("Appointments for Today")
-        self.date_label.setStyleSheet("font-size: 18px; font-weight: 700; color: #0F172A; border: none;")
         header_layout.addWidget(self.date_label)
         
         header_layout.addStretch()
         
-        add_btn = QPushButton("+ Add Appointment")
-        add_btn.setCursor(Qt.PointingHandCursor)
-        add_btn.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
-        add_btn.clicked.connect(self.open_add_appointment)
-        header_layout.addWidget(add_btn)
+        self.add_btn = QPushButton("+ Add Appointment")
+        self.add_btn.setCursor(Qt.PointingHandCursor)
+        self.add_btn.clicked.connect(self.open_add_appointment)
+        header_layout.addWidget(self.add_btn)
         
         right_layout.addLayout(header_layout)
         
@@ -285,25 +271,51 @@ class ScheduleView(QWidget):
         self.appt_list = QListWidget()
         self.appt_list.setStyleSheet("""
             QListWidget { border: none; background: transparent; }
-            QListWidget::item { \
-                background: transparent; \
-                padding: 5px; \
-            }
+            QListWidget::item { background: transparent; padding: 5px; }
             QListWidget::item:hover { background: transparent; }
         """)
         self.appt_list.setFocusPolicy(Qt.NoFocus)
         self.appt_list.setSpacing(10)
         right_layout.addWidget(self.appt_list)
         
-        layout.addWidget(right_panel, stretch=1)
+        layout.addWidget(self.right_panel, stretch=1)
         
         # Initial Load
         self.selected_date = QDate.currentDate()
         self.calendar.setSelectedDate(self.selected_date)
-        
-        # Sync combos with initial date
         self.on_page_changed(self.selected_date.year(), self.selected_date.month())
-        
+        self.apply_theme()
+        self.load_appointments()
+
+    def apply_theme(self):
+        self.left_panel.setStyleSheet(card_container_qss("CalendarCard"))
+        self.right_panel.setStyleSheet(card_container_qss("AgendaCard"))
+        combo_qss = f"""
+            QComboBox {{
+                padding: 5px 10px;
+                border: 1px solid {COLORS['border_strong']};
+                border-radius: 8px;
+                background: {COLORS['surface']};
+                color: {COLORS['text_primary']};
+                min-width: 85px;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {COLORS['surface']};
+                color: {COLORS['text_primary']};
+                selection-background-color: {COLORS['primary']};
+                selection-color: white;
+            }}
+        """
+        self.month_combo.setStyleSheet(combo_qss)
+        self.year_combo.setStyleSheet(combo_qss)
+        self.btn_today.setStyleSheet(f"""
+            QPushButton {{ background-color: {COLORS['surface_subtle']}; border: 1px solid {COLORS['border_strong']}; border-radius: 8px; padding: 5px 12px; color: {COLORS['text_primary']}; }}
+            QPushButton:hover {{ background-color: {COLORS['surface_hover']}; }}
+        """)
+        self.help_lbl.setStyleSheet(f"color: {COLORS['text_muted']}; font-style: italic; margin-top: 10px; border: none; background: transparent;")
+        self.date_label.setStyleSheet(f"font-size: 18px; font-weight: 700; color: {COLORS['text_primary']}; border: none; background: transparent;")
+        self.add_btn.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        self.calendar.apply_theme()
         self.load_appointments()
 
     def update_calendar_page(self):

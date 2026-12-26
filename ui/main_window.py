@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                                QPushButton, QStackedWidget, QLabel, QFrame, QMenu,
-                               QWidgetAction, QMessageBox, QFileDialog)
+                               QWidgetAction, QMessageBox, QFileDialog, QComboBox)
 from PySide6.QtCore import Qt, QDate, QSize
 import qtawesome as qta
 from ui.sidebar import Sidebar
@@ -18,7 +18,7 @@ from ui.employee_form import EmployeeForm
 from ui.employee_view import EmployeeListView
 from ui.reports_view import ReportsView
 from ui.patient_profile_dialog import PatientProfileDialog
-from ui.theme import COLORS, card_container_qss, modern_table_qss, primary_button_qss
+from ui.theme import COLORS, card_container_qss, modern_table_qss, primary_button_qss, theme_manager
 
 class MainWindow(QMainWindow):
     def __init__(self, db_manager):
@@ -39,20 +39,9 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.sidebar)
 
         # 2. Right Side (Top Bar + Stacked Content)
-        right_panel = QWidget()
-        right_panel.setObjectName("MainContentPanel")
-        
-        # Watermark Style
-        # Use ID selector to prevent cascading to children
-        right_panel.setStyleSheet("""
-            #MainContentPanel {
-                background-color: #F1F5F9;
-                background-image: url(assets/watermark_bg.png);
-                background-position: center;
-                background-repeat: no-repeat;
-            }
-        """)
-        right_layout = QVBoxLayout(right_panel)
+        self.right_panel = QWidget()
+        self.right_panel.setObjectName("MainContentPanel")
+        right_layout = QVBoxLayout(self.right_panel)
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(0)
         
@@ -109,68 +98,58 @@ class MainWindow(QMainWindow):
         self.employees_page.table.cellDoubleClicked.connect(lambda *_: self.edit_employee())
         self.stack.addWidget(self.employees_page)
         
-        main_layout.addWidget(right_panel)
+        main_layout.addWidget(self.right_panel)
         
-        # Default styling for dialogs (global override)
+        # Apply initial theme and subscribe to live theme changes
+        theme_manager.theme_changed.connect(self.apply_global_styles)
         self.apply_global_styles()
 
     def setup_top_bar(self, layout):
-        top_bar = QFrame()
-        top_bar.setFixedHeight(64)
-        top_bar.setObjectName("TopBar")
-        top_bar.setStyleSheet("#TopBar { background-color: #FFFFFF; border-bottom: 1px solid #E2E8F0; }")
+        self.top_bar = QFrame()
+        self.top_bar.setFixedHeight(64)
+        self.top_bar.setObjectName("TopBar")
         
-        tb_layout = QHBoxLayout(top_bar)
+        tb_layout = QHBoxLayout(self.top_bar)
         tb_layout.setContentsMargins(24, 0, 24, 0)
         tb_layout.setSpacing(12)
         
         title = QLabel("Dashboard")
-        title.setStyleSheet("font-size: 19px; font-weight: 700; color: #0F172A; background: transparent;")
         self.lbl_page_title = title
         tb_layout.addWidget(title)
         
         tb_layout.addStretch()
+
+        # Theme Switcher (System / Light / Dark)
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItem(qta.icon("fa5s.desktop", color="#64748B"), "System", "system")
+        self.theme_combo.addItem(qta.icon("fa5s.sun", color="#F59E0B"), "Light", "light")
+        self.theme_combo.addItem(qta.icon("fa5s.moon", color="#38BDF8"), "Dark", "dark")
+        idx = self.theme_combo.findData(theme_manager.mode)
+        if idx != -1:
+            self.theme_combo.setCurrentIndex(idx)
+        self.theme_combo.setToolTip("Appearance: System, Light, or Dark")
+        self.theme_combo.setCursor(Qt.PointingHandCursor)
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
+        tb_layout.addWidget(self.theme_combo)
         
         # Notification Bell
-        btn_notif = QPushButton()
-        btn_notif.setIcon(qta.icon("fa5s.bell", color="#475569"))
-        btn_notif.setIconSize(QSize(17, 17))
-        btn_notif.setFixedSize(38, 38)
-        btn_notif.setToolTip("Today's Notifications")
-        btn_notif.setCursor(Qt.PointingHandCursor)
-        btn_notif.setStyleSheet("""
-            QPushButton { background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; }
-            QPushButton:hover { background-color: #E0F2FE; border-color: #BAE6FD; }
-        """)
-        btn_notif.clicked.connect(self.show_notifications)
-        tb_layout.addWidget(btn_notif)
+        self.btn_notif = QPushButton()
+        self.btn_notif.setIconSize(QSize(17, 17))
+        self.btn_notif.setFixedSize(38, 38)
+        self.btn_notif.setToolTip("Today's Notifications")
+        self.btn_notif.setCursor(Qt.PointingHandCursor)
+        self.btn_notif.clicked.connect(self.show_notifications)
+        tb_layout.addWidget(self.btn_notif)
         
         # Admin User Pill with Dropdown
-        btn_user = QPushButton("  Admin  ▾")
-        btn_user.setIcon(qta.icon("fa5s.user-shield", color="#0284C7"))
-        btn_user.setIconSize(QSize(16, 16))
-        btn_user.setCursor(Qt.PointingHandCursor)
-        btn_user.setStyleSheet("""
-            QPushButton { 
-                border: 1px solid #E2E8F0; font-weight: 600; color: #0F172A; padding: 7px 14px;
-                border-radius: 10px; background-color: #F8FAFC; font-size: 13px;
-            }
-            QPushButton:hover { background-color: #F1F5F9; border-color: #CBD5E1; }
-            QPushButton::menu-indicator { image: none; }
-        """)
+        self.btn_user = QPushButton("  Admin  ▾")
+        self.btn_user.setIconSize(QSize(16, 16))
+        self.btn_user.setCursor(Qt.PointingHandCursor)
         
         # Create Dropdown Menu
-        admin_menu = QMenu(self)
-        admin_menu.setStyleSheet("""
-            QMenu {
-                background-color: white;
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-                padding: 6px;
-            }
-        """)
+        self.admin_menu = QMenu(self)
 
-        menu_action = QWidgetAction(admin_menu)
+        menu_action = QWidgetAction(self.admin_menu)
         btn_container = QWidget()
         btn_layout = QVBoxLayout(btn_container)
         btn_layout.setContentsMargins(4, 4, 4, 4)
@@ -196,7 +175,7 @@ class MainWindow(QMainWindow):
                     background-color: {hover_rgba};
                 }}
             """)
-            btn.clicked.connect(lambda: (admin_menu.close(), handler()))
+            btn.clicked.connect(lambda: (self.admin_menu.close(), handler()))
             btn_layout.addWidget(btn)
 
         add_menu_btn(
@@ -216,12 +195,17 @@ class MainWindow(QMainWindow):
         )
 
         menu_action.setDefaultWidget(btn_container)
-        admin_menu.addAction(menu_action)
+        self.admin_menu.addAction(menu_action)
         
-        btn_user.setMenu(admin_menu)
-        tb_layout.addWidget(btn_user)
+        self.btn_user.setMenu(self.admin_menu)
+        tb_layout.addWidget(self.btn_user)
 
-        layout.addWidget(top_bar)
+        layout.addWidget(self.top_bar)
+
+    def _on_theme_changed(self):
+        mode = self.theme_combo.currentData()
+        if mode:
+            theme_manager.set_mode(mode)
 
     def show_notifications(self):
         today = QDate.currentDate().toString("yyyy-MM-dd")
@@ -282,10 +266,9 @@ class MainWindow(QMainWindow):
         layout.addLayout(actions_layout)
 
         # Patient List (Elevated Card Container)
-        list_container = QFrame()
-        list_container.setObjectName("ClientsCard")
-        list_container.setStyleSheet(card_container_qss("ClientsCard"))
-        lc_layout = QVBoxLayout(list_container)
+        self.clients_card = QFrame()
+        self.clients_card.setObjectName("ClientsCard")
+        lc_layout = QVBoxLayout(self.clients_card)
         lc_layout.setContentsMargins(10, 10, 10, 10)
         
         self.patient_list = PatientListView(self.db)
@@ -296,10 +279,9 @@ class MainWindow(QMainWindow):
         self.patient_list.table.setAlternatingRowColors(True)
         self.patient_list.table.verticalHeader().setVisible(False)
         self.patient_list.table.verticalHeader().setDefaultSectionSize(42)
-        self.patient_list.table.setStyleSheet(modern_table_qss())
         lc_layout.addWidget(self.patient_list)
         
-        layout.addWidget(list_container)
+        layout.addWidget(self.clients_card)
         
         # Bottom Actions Row
         bottom_layout = QHBoxLayout()
@@ -607,6 +589,75 @@ class MainWindow(QMainWindow):
             
             Toast.show_message(self, f"Application cache ({cleared_count} items) cleared.")
 
-    def apply_global_styles(self):
-        # QDialog styles or other global adjustments if needed
-        pass
+    def apply_global_styles(self, _resolved=None):
+        self.right_panel.setStyleSheet(f"""
+            #MainContentPanel {{
+                background-color: {COLORS['bg_canvas']};
+                background-image: url(assets/watermark_bg.png);
+                background-position: center;
+                background-repeat: no-repeat;
+            }}
+        """)
+        self.top_bar.setStyleSheet(
+            f"#TopBar {{ background-color: {COLORS['surface']}; border-bottom: 1px solid {COLORS['border']}; }}"
+        )
+        self.lbl_page_title.setStyleSheet(
+            f"font-size: 19px; font-weight: 700; color: {COLORS['text_primary']}; background: transparent;"
+        )
+        self.theme_combo.setStyleSheet(f"""
+            QComboBox {{
+                background-color: {COLORS['surface_subtle']};
+                border: 1px solid {COLORS['border']};
+                border-radius: 10px;
+                padding: 6px 12px;
+                color: {COLORS['text_primary']};
+                font-size: 12px;
+                font-weight: 600;
+            }}
+            QComboBox:hover {{ border-color: {COLORS['border_strong']}; }}
+            QComboBox::drop-down {{ border: none; width: 18px; }}
+            QComboBox QAbstractItemView {{
+                background-color: {COLORS['surface']};
+                color: {COLORS['text_primary']};
+                border: 1px solid {COLORS['border']};
+                selection-background-color: {COLORS['primary']};
+                selection-color: white;
+            }}
+        """)
+        self.btn_notif.setIcon(qta.icon("fa5s.bell", color=COLORS["text_secondary"]))
+        self.btn_notif.setStyleSheet(f"""
+            QPushButton {{ background-color: {COLORS['surface_subtle']}; border: 1px solid {COLORS['border']}; border-radius: 10px; }}
+            QPushButton:hover {{ background-color: {COLORS['primary_soft']}; border-color: {COLORS['primary_light']}; }}
+        """)
+        self.btn_user.setIcon(qta.icon("fa5s.user-shield", color=COLORS["primary_light"]))
+        self.btn_user.setStyleSheet(f"""
+            QPushButton {{
+                border: 1px solid {COLORS['border']}; font-weight: 600; color: {COLORS['text_primary']}; padding: 7px 14px;
+                border-radius: 10px; background-color: {COLORS['surface_subtle']}; font-size: 13px;
+            }}
+            QPushButton:hover {{ background-color: {COLORS['surface_hover']}; border-color: {COLORS['border_strong']}; }}
+            QPushButton::menu-indicator {{ image: none; }}
+        """)
+        self.admin_menu.setStyleSheet(f"""
+            QMenu {{
+                background-color: {COLORS['surface']};
+                border: 1px solid {COLORS['border']};
+                border-radius: 12px;
+                padding: 6px;
+            }}
+        """)
+        self.clients_card.setStyleSheet(card_container_qss("ClientsCard"))
+        self.patient_list.table.setStyleSheet(modern_table_qss())
+
+        for view in (
+            self.dashboard_page,
+            self.patient_list,
+            self.treatments_page,
+            self.schedule_page,
+            self.complaints_page,
+            self.gce_page,
+            self.employees_page,
+            self.reports_page,
+        ):
+            if hasattr(view, "apply_theme"):
+                view.apply_theme()
