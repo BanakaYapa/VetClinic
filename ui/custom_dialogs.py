@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QSize
 import qtawesome as qta
+from ui.theme import COLORS, dialog_container_qss, dialog_cancel_btn_qss
 
 
 class ConfirmationDialog(QDialog):
@@ -21,13 +22,7 @@ class ConfirmationDialog(QDialog):
         # Main Container
         container = QFrame()
         container.setObjectName("ConfirmContainer")
-        container.setStyleSheet("""
-            #ConfirmContainer {
-                background-color: white;
-                border-radius: 15px;
-                border: 1px solid #eee;
-            }
-        """)
+        container.setStyleSheet(dialog_container_qss("ConfirmContainer", 15))
         
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(20)
@@ -63,7 +58,7 @@ class ConfirmationDialog(QDialog):
         
         msg_lbl = QLabel(message)
         msg_lbl.setWordWrap(True)
-        msg_lbl.setStyleSheet("font-size: 14px; color: #333; background: transparent;")
+        msg_lbl.setStyleSheet(f"font-size: 14px; color: {COLORS['text_primary']}; background: transparent;")
         msg_lbl.setAlignment(Qt.AlignCenter)
         content_layout.addWidget(msg_lbl)
         container_layout.addWidget(content)
@@ -76,12 +71,7 @@ class ConfirmationDialog(QDialog):
         
         btn_no = QPushButton("Cancel")
         btn_no.clicked.connect(self.reject)
-        btn_no.setStyleSheet("""
-            QPushButton {
-                background-color: #f5f5f5; color: #666; padding: 10px; border-radius: 8px; font-weight: bold;
-            }
-            QPushButton:hover { background-color: #eee; }
-        """)
+        btn_no.setStyleSheet(dialog_cancel_btn_qss())
         
         btn_yes = QPushButton("Confirm")
         btn_yes.clicked.connect(self.accept)
@@ -116,13 +106,7 @@ class RecordDetailsDialog(QDialog):
         # ─── Container with shadow ───────────────────────────────────
         self.container = QFrame()
         self.container.setObjectName("MainContainer")
-        self.container.setStyleSheet("""
-            #MainContainer {
-                background-color: white;
-                border-radius: 12px;
-                border: 1px solid #ddd;
-            }
-        """)
+        self.container.setStyleSheet(dialog_container_qss("MainContainer", 12))
 
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(20)
@@ -184,7 +168,7 @@ class RecordDetailsDialog(QDialog):
         scroll.setStyleSheet("background: transparent; border: none;")
 
         content_widget = QWidget()
-        content_widget.setStyleSheet("background-color: white;")
+        content_widget.setStyleSheet(f"background-color: {COLORS['surface']};")
 
         form_layout = QFormLayout(content_widget)
         form_layout.setContentsMargins(25, 20, 25, 30)
@@ -196,30 +180,30 @@ class RecordDetailsDialog(QDialog):
         for label_text, value in data_dict.items():
             # Label (key)
             key_lbl = QLabel(f"{label_text}")
-            key_lbl.setStyleSheet("""
+            key_lbl.setStyleSheet(f"""
                 font-size: 13px;
                 font-weight: bold;
-                color: #555;
+                color: {COLORS['text_secondary']};
                 padding-top: 8px;
+                background: transparent;
             """)
             key_lbl.setAlignment(Qt.AlignRight | Qt.AlignTop)
 
             value_str = str(value) if value is not None else "—"
 
-            # Use QLabel for all fields for a "normal" appearance
             val_widget = QLabel(value_str)
             val_widget.setWordWrap(True)
             val_widget.setTextInteractionFlags(Qt.TextSelectableByMouse)
-            val_widget.setStyleSheet("""
-                QLabel {
+            val_widget.setStyleSheet(f"""
+                QLabel {{
                     font-size: 14px;
-                    color: #222;
+                    color: {COLORS['text_primary']};
                     padding: 4px 10px;
-                    background-color: #fcfcfc;
-                    border: 1px solid #e0e0e0;
+                    background-color: {COLORS['surface_subtle']};
+                    border: 1px solid {COLORS['border_strong']};
                     border-radius: 8px;
                     min-height: 24px;
-                }
+                }}
             """)
             val_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
 
@@ -231,11 +215,11 @@ class RecordDetailsDialog(QDialog):
         # ─── Footer ──────────────────────────────────────────────────
         footer = QFrame()
         footer.setFixedHeight(70)
-        footer.setStyleSheet("""
-            background-color: #f9f9f9;
+        footer.setStyleSheet(f"""
+            background-color: {COLORS['surface_subtle']};
             border-bottom-left-radius: 12px;
             border-bottom-right-radius: 12px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid {COLORS['border']};
         """)
         footer_layout = QHBoxLayout(footer)
         footer_layout.setContentsMargins(20, 0, 20, 0)

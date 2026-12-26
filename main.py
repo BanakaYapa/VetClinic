@@ -19,9 +19,9 @@ def main():
     # Initialize Database
     db_manager = DatabaseManager()
     
-    # Show Main Window
+    # Show Main Window in Fullscreen
     window = MainWindow(db_manager)
-    window.show()
+    window.showFullScreen()
     
     sys.exit(app.exec())
 

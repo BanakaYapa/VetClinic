@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit,
                                QDialogButtonBox, QMessageBox, QDateEdit, QFrame, QLabel, QHBoxLayout)
 from PySide6.QtCore import QRegularExpression, QDate, Qt, QSize
 from PySide6.QtGui import QRegularExpressionValidator, QLinearGradient, QColor, QPalette
+from ui.theme import dialog_container_qss, dialog_form_qss, dialog_cancel_btn_qss
 
 class PatientForm(QDialog):
     def __init__(self, parent=None, db_manager=None, patient_data=None):
@@ -18,13 +19,7 @@ class PatientForm(QDialog):
         # Main containing frame for drop shadow and styling
         self.container = QFrame(self)
         self.container.setObjectName("MainContainer")
-        self.container.setStyleSheet("""
-            #MainContainer {
-                background-color: white;
-                border-radius: 12px;
-                border: 1px solid #ddd;
-            }
-        """)
+        self.container.setStyleSheet(dialog_container_qss("MainContainer", 12))
         
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(10, 10, 10, 10)
@@ -83,90 +78,7 @@ class PatientForm(QDialog):
         form_layout.setLabelAlignment(Qt.AlignRight)
 
         # Modern Shared Stylesheet
-        self.setStyleSheet("""
-            QLabel {
-                font-size: 13px;
-                color: #555;
-                font-weight: 500;
-            }
-            QLineEdit, QDateEdit, QComboBox {
-                background-color: #fcfcfc;
-                border: 1px solid #e0e0e0;
-                border-radius: 8px;
-                padding: 8px 12px;
-                color: #333;
-                font-size: 14px;
-            }
-            QLineEdit:focus, QDateEdit:focus, QComboBox:focus {
-                border: 2px solid #43A047;
-                background-color: #fff;
-            }
-            
-            /* QDateEdit & QCalendarWidget Styling */
-            QDateEdit::drop-down {
-                border: none;
-                width: 30px;
-                image: url(none); /* Remove default */
-                subcontrol-origin: padding;
-                subcontrol-position: center right;
-            }
-            QDateEdit::down-arrow {
-                image: none;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 5px solid #43A047;
-                margin-right: 10px;
-            }
-            
-            QCalendarWidget QWidget {
-                alternate-background-color: #f2f2f2;
-                background-color: white;
-            }
-            QCalendarWidget QWidget#qt_calendar_navigationbar {
-                background-color: #43A047;
-            }
-            QCalendarWidget QToolButton {
-                color: white;
-                font-weight: bold;
-                background: transparent;
-                border: none;
-                padding: 5px;
-            }
-            QCalendarWidget QToolButton:hover {
-                background-color: rgba(255, 255, 255, 0.2);
-                border-radius: 5px;
-            }
-            QCalendarWidget QAbstractItemView:enabled {
-                color: #333;
-                selection-background-color: #43A047;
-                selection-color: white;
-                outline: 0;
-            }
-            QCalendarWidget QHeaderView {
-                background-color: #f9f9f9;
-            }
-
-            /* QComboBox Styling */
-            QComboBox::drop-down {
-                border: none;
-                width: 30px;
-            }
-            QComboBox::down-arrow {
-                image: none;
-                border-left: 5px solid transparent;
-                border-right: 5px solid transparent;
-                border-top: 5px solid #43A047;
-                margin-right: 10px;
-            }
-            QComboBox QAbstractItemView {
-                background-color: white;
-                border: 1px solid #ddd;
-                selection-background-color: #43A047;
-                selection-color: white;
-                outline: 0;
-                border-radius: 8px;
-            }
-        """)
+        self.setStyleSheet(dialog_form_qss("#43A047"))
 
         self.name_input = QLineEdit()
         self.name_input.setPlaceholderText("e.g. Buddy")
@@ -215,12 +127,7 @@ class PatientForm(QDialog):
         self.cancel_btn = QPushButton("Cancel")
         self.cancel_btn.setMinimumWidth(100)
         self.cancel_btn.clicked.connect(self.reject)
-        self.cancel_btn.setStyleSheet("""
-            QPushButton {
-                background: white; border: 1px solid #ddd; padding: 10px 20px; border-radius: 8px; font-weight: bold; color: #666;
-            }
-            QPushButton:hover { background: #f5f5f5; }
-        """)
+        self.cancel_btn.setStyleSheet(dialog_cancel_btn_qss())
         footer_layout.addWidget(self.cancel_btn)
         
         self.save_btn = QPushButton("Update Profile" if patient_data else "Save Client")

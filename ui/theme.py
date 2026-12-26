@@ -319,3 +319,111 @@ def icon_button_qss():
             border-color: {COLORS['border_strong']};
         }}
     """
+
+
+def dialog_container_qss(object_name="MainContainer", radius=12):
+    return f"""
+        #{object_name} {{
+            background-color: {COLORS['surface']};
+            border-radius: {radius}px;
+            border: 1px solid {COLORS['border_strong']};
+        }}
+    """
+
+
+def dialog_form_qss(accent_color):
+    return f"""
+        QLabel {{
+            font-size: 13px;
+            color: {COLORS['text_secondary']};
+            font-weight: 500;
+            background: transparent;
+        }}
+        QLineEdit, QTextEdit, QDateEdit, QTimeEdit, QComboBox, QDoubleSpinBox {{
+            background-color: {COLORS['surface_subtle']};
+            border: 1px solid {COLORS['border_strong']};
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: {COLORS['text_primary']};
+            font-size: 14px;
+        }}
+        QLineEdit:focus, QTextEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus, QDoubleSpinBox:focus {{
+            border: 2px solid {accent_color};
+            background-color: {COLORS['surface']};
+        }}
+        QDateEdit::drop-down, QTimeEdit::drop-down, QComboBox::drop-down {{
+            border: none;
+            width: 30px;
+        }}
+        QDateEdit::down-arrow, QComboBox::down-arrow {{
+            image: none;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid {accent_color};
+            margin-right: 10px;
+        }}
+        QDoubleSpinBox::up-button, QDoubleSpinBox::down-button,
+        QTimeEdit::up-button, QTimeEdit::down-button {{
+            background: {COLORS['surface_subtle']};
+            border-left: 1px solid {COLORS['border_strong']};
+            width: 24px;
+        }}
+        QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
+            image: none;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-bottom: 4px solid {accent_color};
+        }}
+        QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
+            image: none;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid {accent_color};
+        }}
+        QComboBox QAbstractItemView {{
+            background-color: {COLORS['surface']};
+            color: {COLORS['text_primary']};
+            border: 1px solid {COLORS['border_strong']};
+            selection-background-color: {accent_color};
+            selection-color: white;
+            outline: 0;
+        }}
+        QCalendarWidget QWidget {{
+            alternate-background-color: {COLORS['surface_subtle']};
+            background-color: {COLORS['surface']};
+            color: {COLORS['text_primary']};
+        }}
+        QCalendarWidget QWidget#qt_calendar_navigationbar {{
+            background-color: {accent_color};
+        }}
+        QCalendarWidget QToolButton {{
+            color: white;
+            font-weight: bold;
+            background: transparent;
+            border: none;
+            padding: 5px;
+        }}
+        QCalendarWidget QAbstractItemView:enabled {{
+            color: {COLORS['text_primary']};
+            background-color: {COLORS['surface']};
+            selection-background-color: {accent_color};
+            selection-color: white;
+            outline: 0;
+        }}
+    """
+
+
+def dialog_cancel_btn_qss():
+    return f"""
+        QPushButton {{
+            background: {COLORS['surface_subtle']};
+            border: 1px solid {COLORS['border_strong']};
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            color: {COLORS['text_secondary']};
+        }}
+        QPushButton:hover {{
+            background: {COLORS['surface_hover']};
+        }}
+    """

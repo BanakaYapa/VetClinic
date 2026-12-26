@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit, QMe
                                QWidget, QComboBox)
 from PySide6.QtCore import QDate, Qt, QSize, QRegularExpression
 from PySide6.QtGui import QRegularExpressionValidator
+from ui.theme import dialog_container_qss, dialog_form_qss, dialog_cancel_btn_qss
 
 ROLES = ["Veterinarian", "Vet Technician", "Receptionist", "Groomer", "Assistant", "Manager", "Other"]
 
@@ -24,9 +25,7 @@ class EmployeeForm(QDialog):
 
         self.container = QFrame(self)
         self.container.setObjectName("MainContainer")
-        self.container.setStyleSheet("""
-            #MainContainer { background-color: white; border-radius: 12px; border: 1px solid #ddd; }
-        """)
+        self.container.setStyleSheet(dialog_container_qss("MainContainer", 12))
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(10, 10, 10, 10)
         main_layout.addWidget(self.container)
@@ -70,31 +69,7 @@ class EmployeeForm(QDialog):
         content_layout.setContentsMargins(30, 20, 30, 20)
         content_layout.setSpacing(15)
 
-        self.setStyleSheet(f"""
-            QLabel {{ font-size: 13px; color: #555; font-weight: 500; }}
-            QLineEdit, QDateEdit, QComboBox {{
-                background-color: #fcfcfc; border: 1px solid #e0e0e0; border-radius: 8px;
-                padding: 8px 12px; color: #333; font-size: 14px;
-            }}
-            QLineEdit:focus, QDateEdit:focus, QComboBox:focus {{
-                border: 2px solid {self.PRIMARY}; background-color: #fff;
-            }}
-            QDateEdit::drop-down, QComboBox::drop-down {{ border: none; width: 30px; }}
-            QDateEdit::down-arrow, QComboBox::down-arrow {{
-                image: none; border-left: 5px solid transparent; border-right: 5px solid transparent;
-                border-top: 5px solid {self.PRIMARY}; margin-right: 10px;
-            }}
-            QComboBox QAbstractItemView {{
-                background-color: white; color: #333; border: 1px solid #ddd;
-                selection-background-color: {self.PRIMARY}; selection-color: white; outline: 0;
-            }}
-            QCalendarWidget QWidget#qt_calendar_navigationbar {{ background-color: {self.PRIMARY}; }}
-            QCalendarWidget QToolButton {{ color: white; background: transparent; border: none; }}
-            QCalendarWidget QAbstractItemView:enabled {{
-                color: #333; background-color: white;
-                selection-background-color: {self.PRIMARY}; selection-color: white;
-            }}
-        """)
+        self.setStyleSheet(dialog_form_qss(self.PRIMARY))
 
         form = QFormLayout()
         form.setSpacing(12)
@@ -143,11 +118,7 @@ class EmployeeForm(QDialog):
         cancel = QPushButton("Cancel")
         cancel.setMinimumWidth(100)
         cancel.clicked.connect(self.reject)
-        cancel.setStyleSheet("""
-            QPushButton { background: white; border: 1px solid #ddd; padding: 10px 20px;
-                          border-radius: 8px; font-weight: bold; color: #666; }
-            QPushButton:hover { background: #f5f5f5; }
-        """)
+        cancel.setStyleSheet(dialog_cancel_btn_qss())
         footer.addWidget(cancel)
         save = QPushButton("Update Employee" if employee_data else "Save Employee")
         save.setMinimumWidth(150)

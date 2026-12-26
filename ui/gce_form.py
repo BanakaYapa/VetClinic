@@ -2,6 +2,7 @@ import qtawesome as qta
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit, 
                                QMessageBox, QDateEdit, QTextEdit, QFrame, QLabel, QHBoxLayout, QPushButton, QWidget, QComboBox, QDoubleSpinBox)
 from PySide6.QtCore import QDate, Qt, QSize
+from ui.theme import dialog_container_qss, dialog_form_qss, dialog_cancel_btn_qss
 
 class GceForm(QDialog):
     def __init__(self, parent=None, db_manager=None, patient_id=None):
@@ -20,13 +21,7 @@ class GceForm(QDialog):
         # Main container
         self.container = QFrame(self)
         self.container.setObjectName("MainContainer")
-        self.container.setStyleSheet(f"""
-            #MainContainer {{
-                background-color: white;
-                border-radius: 12px;
-                border: 1px solid #ddd;
-            }}
-        """)
+        self.container.setStyleSheet(dialog_container_qss("MainContainer", 12))
         
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(10, 10, 10, 10)
@@ -81,28 +76,7 @@ class GceForm(QDialog):
         form_layout.setSpacing(12)
         form_layout.setLabelAlignment(Qt.AlignRight)
 
-        self.setStyleSheet(f"""
-            QLabel {{ font-size: 13px; color: #555; font-weight: 500; }}
-            QLineEdit, QTextEdit, QDateEdit, QComboBox, QDoubleSpinBox {{
-                background-color: #fcfcfc;
-                border: 1px solid #e0e0e0;
-                border-radius: 8px;
-                padding: 8px 12px;
-                color: #333;
-                font-size: 14px;
-            }}
-            QLineEdit:focus, QTextEdit:focus, QDateEdit:focus, QComboBox:focus, QDoubleSpinBox:focus {{
-                border: 2px solid {self.primary_color};
-                background-color: #fff;
-            }}
-            
-            /* Stylish Calendar & Dropdowns */
-            QDateEdit::drop-down, QComboBox::drop-down {{ border: none; width: 30px; }}
-            QDateEdit::down-arrow, QComboBox::down-arrow {{
-                image: none; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid {self.primary_color}; margin-right: 10px;
-            }}
-            QCalendarWidget QWidget#qt_calendar_navigationbar {{ background-color: {self.primary_color}; }}
-        """)
+        self.setStyleSheet(dialog_form_qss(self.primary_color))
 
         # Fields
         self.date_input = QDateEdit(QDate.currentDate())
@@ -142,12 +116,7 @@ class GceForm(QDialog):
         self.cancel_btn = QPushButton("Cancel")
         self.cancel_btn.setMinimumWidth(100)
         self.cancel_btn.clicked.connect(self.reject)
-        self.cancel_btn.setStyleSheet("""
-            QPushButton {
-                background: white; border: 1px solid #ddd; padding: 10px 20px; border-radius: 8px; font-weight: bold; color: #666;
-            }
-            QPushButton:hover { background: #f5f5f5; }
-        """)
+        self.cancel_btn.setStyleSheet(dialog_cancel_btn_qss())
         footer_layout.addWidget(self.cancel_btn)
         
         self.save_btn = QPushButton("Save Examination")
