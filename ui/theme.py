@@ -1,7 +1,9 @@
 """Centralized modern design tokens, Light/Dark/System theme manager, and QSS helpers."""
 
-from PySide6.QtCore import QObject, QSettings, Qt, Signal
-from PySide6.QtGui import QColor, QFontDatabase, QPalette
+import os
+import tempfile
+from PySide6.QtCore import QObject, QPointF, QSettings, Qt, Signal
+from PySide6.QtGui import QColor, QFontDatabase, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import QApplication
 
 LIGHT_COLORS = {
@@ -331,7 +333,34 @@ def dialog_container_qss(object_name="MainContainer", radius=12):
     """
 
 
+def _ensure_arrow_icons(color_hex):
+    """Generates crisp up/down chevron PNGs for QSS subcontrols and returns forward-slash paths."""
+    tag = color_hex.lstrip("#").lower()
+    tmp_dir = tempfile.gettempdir()
+    up_path = os.path.join(tmp_dir, f"vetvibe_arrow_up_{tag}.png").replace("\\", "/")
+    down_path = os.path.join(tmp_dir, f"vetvibe_arrow_down_{tag}.png").replace("\\", "/")
+
+    for path, is_up in ((up_path, True), (down_path, False)):
+        if os.path.exists(path):
+            continue
+        pix = QPixmap(12, 12)
+        pix.fill(Qt.transparent)
+        painter = QPainter(pix)
+        painter.setRenderHint(QPainter.Antialiasing)
+        pen = QPen(QColor(color_hex), 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        painter.setPen(pen)
+        if is_up:
+            painter.drawPolyline([QPointF(2.5, 8.0), QPointF(6.0, 4.0), QPointF(9.5, 8.0)])
+        else:
+            painter.drawPolyline([QPointF(2.5, 4.0), QPointF(6.0, 8.0), QPointF(9.5, 4.0)])
+        painter.end()
+        pix.save(path, "PNG")
+
+    return up_path, down_path
+
+
 def dialog_form_qss(accent_color):
+    up_icon, down_icon = _ensure_arrow_icons(accent_color)
     return f"""
         QLabel {{
             font-size: 13px;
@@ -351,34 +380,54 @@ def dialog_form_qss(accent_color):
             border: 2px solid {accent_color};
             background-color: {COLORS['surface']};
         }}
-        QDateEdit::drop-down, QTimeEdit::drop-down, QComboBox::drop-down {{
+        QDateEdit::drop-down, QComboBox::drop-down {{
             border: none;
             width: 30px;
+            subcontrol-origin: border;
+            subcontrol-position: center right;
         }}
         QDateEdit::down-arrow, QComboBox::down-arrow {{
-            image: none;
-            border-left: 5px solid transparent;
-            border-right: 5px solid transparent;
-            border-top: 5px solid {accent_color};
-            margin-right: 10px;
+            image: url("{down_icon}");
+            width: 12px;
+            height: 12px;
         }}
-        QDoubleSpinBox::up-button, QDoubleSpinBox::down-button,
-        QTimeEdit::up-button, QTimeEdit::down-button {{
+        QDoubleSpinBox, QTimeEdit {{
+            padding-right: 30px;
+        }}
+        QDoubleSpinBox::up-button, QTimeEdit::up-button {{
+            subcontrol-origin: border;
+            subcontrol-position: top right;
+            width: 28px;
             background: {COLORS['surface_subtle']};
             border-left: 1px solid {COLORS['border_strong']};
-            width: 24px;
+            border-bottom: 1px solid {COLORS['border']};
+            border-top-right-radius: 8px;
+        }}
+        QDoubleSpinBox::down-button, QTimeEdit::down-button {{
+            subcontrol-origin: border;
+            subcontrol-position: bottom right;
+            width: 28px;
+            background: {COLORS['surface_subtle']};
+            border-left: 1px solid {COLORS['border_strong']};
+            border-bottom-right-radius: 8px;
+        }}
+        QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover,
+        QTimeEdit::up-button:hover, QTimeEdit::down-button:hover {{
+            background: {COLORS['surface_hover']};
+        }}
+        QDoubleSpinBox::up-button:pressed, QDoubleSpinBox::down-button:pressed,
+        QTimeEdit::up-button:pressed, QTimeEdit::down-button:pressed {{
+            background: {COLORS['primary_soft']};
         }}
         QDoubleSpinBox::up-arrow, QTimeEdit::up-arrow {{
-            image: none;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
-            border-bottom: 4px solid {accent_color};
+            image: url("{up_icon}");
+            width: 12px;
+            height: 12px;
         }}
         QDoubleSpinBox::down-arrow, QTimeEdit::down-arrow {{
-            image: none;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
-            border-top: 4px solid {accent_color};
+            image: url("{down_icon}");
+            width: 12px;
+            height: 12px;
         }}
         QComboBox QAbstractItemView {{
             background-color: {COLORS['surface']};
