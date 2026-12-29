@@ -1,12 +1,17 @@
-"""Branded Vet Vibe PDF generation for treatment receipts and patient medical summaries."""
+"""Branded Vet Vibe PDF preview and export for treatment receipts and medical summaries."""
 
 import base64
 import html
 import os
-from PySide6.QtCore import QDate, QMarginsF
-from PySide6.QtGui import QPageLayout, QPageSize, QTextDocument
-from PySide6.QtPrintSupport import QPrinter
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+import qtawesome as qta
+from PySide6.QtCore import QDate, QMarginsF, Qt, QSize
+from PySide6.QtGui import QColor, QPageLayout, QPageSize, QTextDocument
+from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+from PySide6.QtWidgets import (
+    QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect, QHBoxLayout,
+    QLabel, QMessageBox, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget
+)
+from ui.theme import COLORS, primary_button_qss
 from ui.toast import Toast
 
 
@@ -58,21 +63,7 @@ def _header_html(doc_title, subtitle):
     """
 
 
-def export_treatment_receipt_pdf(parent, db, treatment_id, output_path=None):
-    record = db.get_treatment_with_patient(treatment_id)
-    if not record:
-        QMessageBox.warning(parent, "Not Found", "Could not load the selected treatment record.")
-        return None
-
-    if not output_path:
-        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in (record["patient_name"] or "patient"))
-        default_name = f"receipt_{safe_name}_{record['date']}.pdf"
-        output_path, _ = QFileDialog.getSaveFileName(
-            parent, "Save Treatment Receipt (PDF)", default_name, "PDF Files (*.pdf)"
-        )
-        if not output_path:
-            return None
-
+def build_treatment_receipt_html(record):
     cost = float(record.get("cost") or 0.0)
     weight = f"{record['weight']} kg" if record.get("weight") else "—"
     age = html.escape(record.get("age") or "—")
@@ -81,7 +72,7 @@ def export_treatment_receipt_pdf(parent, db, treatment_id, output_path=None):
     diagnosis = html.escape(record.get("diagnosis") or "—")
     details = html.escape(record.get("treatment_details") or "—").replace("\n", "<br/>")
 
-    html_content = f"""
+    return f"""
     <html>
     <body style="font-family: Helvetica, Arial, sans-serif; color: #1E293B; font-size: 10.5pt;">
         {_header_html("CLINICAL RECEIPT", f"Receipt #{record['id']:04d}  •  Date: {record['date']}")}
@@ -125,34 +116,8 @@ def export_treatment_receipt_pdf(parent, db, treatment_id, output_path=None):
     </html>
     """
 
-    try:
-        _render_html_to_pdf(html_content, output_path)
-        Toast.show_message(parent.window() if parent else parent, "Receipt PDF saved.")
-        return output_path
-    except Exception as e:
-        QMessageBox.critical(parent, "PDF Error", f"Failed to generate receipt PDF:\n{e}")
-        return None
 
-
-def export_patient_summary_pdf(parent, db, patient_id, age_str="", output_path=None):
-    patient = db.get_patient(patient_id)
-    if not patient:
-        QMessageBox.warning(parent, "Not Found", "Patient record not found.")
-        return None
-
-    p = dict(patient)
-    if not output_path:
-        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in (p["name"] or "patient"))
-        today_str = QDate.currentDate().toString("yyyy-MM-dd")
-        default_name = f"medical_summary_{safe_name}_{today_str}.pdf"
-        output_path, _ = QFileDialog.getSaveFileName(
-            parent, "Export Patient Medical Summary (PDF)", default_name, "PDF Files (*.pdf)"
-        )
-        if not output_path:
-            return None
-
-    treatments = db.get_patient_treatments(patient_id)
-    gces = db.get_patient_gce(patient_id)
+def build_patient_summary_html(p, treatments, gces, age_str=""):
     total_spent = sum(float(t["cost"] or 0.0) for t in treatments)
 
     t_rows = ""
@@ -184,7 +149,7 @@ def export_patient_summary_pdf(parent, db, patient_id, age_str="", output_path=N
         g_rows = '<tr><td colspan="3" align="center" style="color:#64748B;">No GCE examination records.</td></tr>'
 
     generated_on = QDate.currentDate().toString("yyyy-MM-dd")
-    html_content = f"""
+    return f"""
     <html>
     <body style="font-family: Helvetica, Arial, sans-serif; color: #1E293B; font-size: 10pt;">
         {_header_html("MEDICAL SUMMARY", f"Generated on {generated_on}")}
@@ -228,6 +193,257 @@ def export_patient_summary_pdf(parent, db, patient_id, age_str="", output_path=N
     </body>
     </html>
     """
+
+
+class PdfPreviewDialog(QDialog):
+    def __init__(self, parent, title, html_content, default_filename):
+        super().__init__(parent)
+        self.html_content = html_content
+        self.default_filename = default_filename
+
+        self.setWindowTitle(title)
+        self.resize(780, 740)
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.Dialog)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(12, 12, 12, 12)
+
+        container = QFrame()
+        container.setObjectName("PreviewContainer")
+        container.setStyleSheet(f"""
+            #PreviewContainer {{
+                background-color: {COLORS['bg_canvas']};
+                border-radius: 16px;
+                border: 1px solid {COLORS['border_strong']};
+            }}
+        """)
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(28)
+        shadow.setXOffset(0)
+        shadow.setYOffset(8)
+        shadow.setColor(QColor(15, 23, 42, 60))
+        container.setGraphicsEffect(shadow)
+        outer.addWidget(container)
+
+        root = QVBoxLayout(container)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # Header
+        header = QFrame()
+        header.setFixedHeight(62)
+        header.setObjectName("PreviewHeader")
+        header.setStyleSheet("""
+            #PreviewHeader {
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0F172A, stop:1 #0284C7);
+                border-top-left-radius: 16px;
+                border-top-right-radius: 16px;
+            }
+            QLabel { background: transparent; border: none; color: white; }
+        """)
+        h_layout = QHBoxLayout(header)
+        h_layout.setContentsMargins(20, 0, 20, 0)
+        h_layout.setSpacing(10)
+
+        icon_lbl = QLabel()
+        icon_lbl.setPixmap(qta.icon("fa5s.file-invoice", color="#38BDF8").pixmap(QSize(22, 22)))
+        h_layout.addWidget(icon_lbl)
+
+        title_lbl = QLabel(title)
+        title_lbl.setStyleSheet("font-size: 16px; font-weight: 700; color: white;")
+        h_layout.addWidget(title_lbl)
+        h_layout.addStretch()
+
+        close_btn = QPushButton("✕")
+        close_btn.setFixedSize(30, 30)
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.clicked.connect(self.reject)
+        close_btn.setStyleSheet("""
+            QPushButton { background: transparent; color: white; font-size: 16px; border: none; border-radius: 15px; }
+            QPushButton:hover { background: rgba(255, 255, 255, 0.2); }
+        """)
+        h_layout.addWidget(close_btn)
+        root.addWidget(header)
+
+        # Paper Preview Area
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("background: transparent; border: none;")
+
+        sheet_host = QWidget()
+        sheet_host.setStyleSheet("background: transparent;")
+        sheet_layout = QVBoxLayout(sheet_host)
+        sheet_layout.setContentsMargins(28, 22, 28, 22)
+        sheet_layout.setAlignment(Qt.AlignHCenter)
+
+        paper = QFrame()
+        paper.setObjectName("PaperSheet")
+        paper.setFixedWidth(660)
+        paper.setStyleSheet("""
+            #PaperSheet {
+                background-color: #FFFFFF;
+                border: 1px solid #CBD5E1;
+                border-radius: 8px;
+            }
+        """)
+        paper_shadow = QGraphicsDropShadowEffect(paper)
+        paper_shadow.setBlurRadius(20)
+        paper_shadow.setXOffset(0)
+        paper_shadow.setYOffset(4)
+        paper_shadow.setColor(QColor(15, 23, 42, 35))
+        paper.setGraphicsEffect(paper_shadow)
+
+        paper_layout = QVBoxLayout(paper)
+        paper_layout.setContentsMargins(24, 24, 24, 24)
+
+        self.viewer = QTextBrowser()
+        self.viewer.setOpenExternalLinks(False)
+        self.viewer.setFrameShape(QFrame.NoFrame)
+        self.viewer.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.viewer.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.viewer.setStyleSheet("background-color: #FFFFFF; color: #1E293B; border: none;")
+        self.viewer.setHtml(html_content)
+        self.viewer.document().setTextWidth(612)
+        doc_height = int(self.viewer.document().size().height()) + 20
+        self.viewer.setMinimumHeight(max(520, doc_height))
+        paper_layout.addWidget(self.viewer)
+
+        sheet_layout.addWidget(paper)
+        scroll.setWidget(sheet_host)
+        root.addWidget(scroll, 1)
+
+        # Footer Actions
+        footer = QFrame()
+        footer.setFixedHeight(68)
+        footer.setObjectName("PreviewFooter")
+        footer.setStyleSheet(f"""
+            #PreviewFooter {{
+                background-color: {COLORS['surface']};
+                border-top: 1px solid {COLORS['border']};
+                border-bottom-left-radius: 16px;
+                border-bottom-right-radius: 16px;
+            }}
+        """)
+        f_layout = QHBoxLayout(footer)
+        f_layout.setContentsMargins(20, 0, 20, 0)
+        f_layout.setSpacing(10)
+
+        self.btn_print = QPushButton(" Print...")
+        self.btn_print.setIcon(qta.icon("fa5s.print", color="white"))
+        self.btn_print.setCursor(Qt.PointingHandCursor)
+        self.btn_print.setStyleSheet(primary_button_qss(COLORS["primary"], COLORS["primary_light"]))
+        self.btn_print.clicked.connect(self.print_document)
+        f_layout.addWidget(self.btn_print)
+
+        self.btn_save_pdf = QPushButton(" Save PDF...")
+        self.btn_save_pdf.setIcon(qta.icon("fa5s.file-pdf", color="white"))
+        self.btn_save_pdf.setCursor(Qt.PointingHandCursor)
+        self.btn_save_pdf.setStyleSheet(primary_button_qss(COLORS["success_dark"], COLORS["success"]))
+        self.btn_save_pdf.clicked.connect(self.save_pdf)
+        f_layout.addWidget(self.btn_save_pdf)
+
+        f_layout.addStretch()
+
+        btn_close = QPushButton("Close")
+        btn_close.setCursor(Qt.PointingHandCursor)
+        btn_close.setMinimumWidth(100)
+        btn_close.clicked.connect(self.accept)
+        btn_close.setStyleSheet(f"""
+            QPushButton {{
+                background: {COLORS['surface_subtle']};
+                border: 1px solid {COLORS['border_strong']};
+                color: {COLORS['text_primary']};
+                padding: 8px 18px;
+                border-radius: 10px;
+                font-weight: 600;
+            }}
+            QPushButton:hover {{ background: {COLORS['surface_hover']}; }}
+        """)
+        f_layout.addWidget(btn_close)
+        root.addWidget(footer)
+
+    def print_document(self):
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setPageSize(QPageSize(QPageSize.A4))
+        printer.setPageMargins(QMarginsF(16, 16, 16, 16), QPageLayout.Millimeter)
+        dlg = QPrintDialog(printer, self)
+        if dlg.exec():
+            doc = QTextDocument()
+            doc.setHtml(self.html_content)
+            doc.print_(printer)
+
+    def save_pdf(self):
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, "Save PDF", self.default_filename, "PDF Files (*.pdf)"
+        )
+        if not file_path:
+            return
+        try:
+            _render_html_to_pdf(self.html_content, file_path)
+            Toast.show_message(self.parent().window() if self.parent() else self, "PDF saved successfully.")
+        except Exception as e:
+            QMessageBox.critical(self, "PDF Error", f"Failed to generate PDF:\n{e}")
+
+
+def export_treatment_receipt_pdf(parent, db, treatment_id, output_path=None, preview=True):
+    record = db.get_treatment_with_patient(treatment_id)
+    if not record:
+        QMessageBox.warning(parent, "Not Found", "Could not load the selected treatment record.")
+        return None
+
+    html_content = build_treatment_receipt_html(record)
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in (record["patient_name"] or "patient"))
+    default_name = f"receipt_{safe_name}_{record['date']}.pdf"
+
+    if preview and not output_path:
+        dlg = PdfPreviewDialog(parent, f"Receipt Preview — {record['patient_name']}", html_content, default_name)
+        dlg.exec()
+        return None
+
+    if not output_path:
+        output_path, _ = QFileDialog.getSaveFileName(
+            parent, "Save Treatment Receipt (PDF)", default_name, "PDF Files (*.pdf)"
+        )
+        if not output_path:
+            return None
+
+    try:
+        _render_html_to_pdf(html_content, output_path)
+        Toast.show_message(parent.window() if parent else parent, "Receipt PDF saved.")
+        return output_path
+    except Exception as e:
+        QMessageBox.critical(parent, "PDF Error", f"Failed to generate receipt PDF:\n{e}")
+        return None
+
+
+def export_patient_summary_pdf(parent, db, patient_id, age_str="", output_path=None, preview=True):
+    patient = db.get_patient(patient_id)
+    if not patient:
+        QMessageBox.warning(parent, "Not Found", "Patient record not found.")
+        return None
+
+    p = dict(patient)
+    treatments = db.get_patient_treatments(patient_id)
+    gces = db.get_patient_gce(patient_id)
+    html_content = build_patient_summary_html(p, treatments, gces, age_str=age_str)
+
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in (p["name"] or "patient"))
+    today_str = QDate.currentDate().toString("yyyy-MM-dd")
+    default_name = f"medical_summary_{safe_name}_{today_str}.pdf"
+
+    if preview and not output_path:
+        dlg = PdfPreviewDialog(parent, f"Medical Summary Preview — {p['name']}", html_content, default_name)
+        dlg.exec()
+        return None
+
+    if not output_path:
+        output_path, _ = QFileDialog.getSaveFileName(
+            parent, "Export Patient Medical Summary (PDF)", default_name, "PDF Files (*.pdf)"
+        )
+        if not output_path:
+            return None
 
     try:
         _render_html_to_pdf(html_content, output_path)
