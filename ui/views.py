@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QIcon
 import qtawesome as qta
 from ui.custom_dialogs import RecordDetailsDialog, ConfirmationDialog
+from ui.pdf_export import export_treatment_receipt_pdf
 from ui.theme import (COLORS, card_container_qss, modern_table_qss,
                       search_input_qss, primary_button_qss, outline_button_qss, icon_button_qss)
 
@@ -141,6 +142,13 @@ class TreatmentListView(QWidget):
         self.btn_view.clicked.connect(self.on_view_details)
         header_layout.addWidget(self.btn_view)
 
+        self.btn_pdf = QPushButton(" Receipt PDF")
+        self.btn_pdf.setIcon(qta.icon('fa5s.file-pdf', color='white'))
+        self.btn_pdf.setCursor(Qt.PointingHandCursor)
+        self.btn_pdf.setEnabled(False)
+        self.btn_pdf.clicked.connect(self.on_export_pdf)
+        header_layout.addWidget(self.btn_pdf)
+
         self.btn_delete = QPushButton(" Delete Record")
         self.btn_delete.setIcon(qta.icon('fa5s.trash-alt', color=COLORS['danger']))
         self.btn_delete.setCursor(Qt.PointingHandCursor)
@@ -184,6 +192,7 @@ class TreatmentListView(QWidget):
         self.refresh_btn.setIcon(qta.icon('fa5s.sync-alt', color=COLORS['text_muted']))
         self.refresh_btn.setStyleSheet(icon_button_qss())
         self.btn_view.setStyleSheet(primary_button_qss(COLORS['primary'], COLORS['primary_light']))
+        self.btn_pdf.setStyleSheet(primary_button_qss(COLORS['success_dark'], COLORS['success']))
         self.btn_delete.setStyleSheet(outline_button_qss())
         self.card.setStyleSheet(card_container_qss("TreatmentsCard"))
         self.table.setStyleSheet(modern_table_qss())
@@ -211,7 +220,15 @@ class TreatmentListView(QWidget):
     def on_selection_changed(self):
         has_selection = len(self.table.selectionModel().selectedRows()) > 0
         self.btn_view.setEnabled(has_selection)
+        self.btn_pdf.setEnabled(has_selection)
         self.btn_delete.setEnabled(has_selection)
+
+    def on_export_pdf(self):
+        row = self.table.currentRow()
+        if row == -1:
+            return
+        treatment_id = int(self.table.item(row, 0).text())
+        export_treatment_receipt_pdf(self, self.db, treatment_id)
 
     def on_view_details(self, row=None, col=None):
         if row is None or isinstance(row, bool):

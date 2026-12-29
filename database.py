@@ -232,6 +232,20 @@ class DatabaseManager:
         """)
         return cursor.fetchall()
 
+    def get_treatment_with_patient(self, treatment_id):
+        if not self.connection:
+            return None
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT t.*, p.name AS patient_name, p.species, p.breed, p.dob,
+                   p.owner_name, p.contact_info
+            FROM treatments t
+            JOIN patients p ON t.patient_id = p.id
+            WHERE t.id = ?
+        """, (treatment_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
     def clear_all_treatments(self):
         """Removes all records from the treatments table."""
         if not self.connection: return False

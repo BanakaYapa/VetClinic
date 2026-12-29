@@ -11,6 +11,7 @@ from ui.treatment_form import TreatmentForm
 from ui.gce_form import GceForm
 from ui.appointment_form import AppointmentForm
 from ui.custom_dialogs import RecordDetailsDialog
+from ui.pdf_export import export_patient_summary_pdf
 from ui.toast import Toast
 
 
@@ -166,6 +167,14 @@ class PatientProfileDialog(QDialog):
         actions.addWidget(self.btn_add_appt)
 
         actions.addStretch()
+
+        self.btn_export_pdf = QPushButton(" Medical Summary PDF")
+        self.btn_export_pdf.setIcon(qta.icon("fa5s.file-pdf", color="white"))
+        self.btn_export_pdf.setCursor(Qt.PointingHandCursor)
+        self.btn_export_pdf.setStyleSheet(primary_button_qss(COLORS["success_dark"], COLORS["success"]))
+        self.btn_export_pdf.clicked.connect(self.export_summary_pdf)
+        actions.addWidget(self.btn_export_pdf)
+
         body_layout.addLayout(actions)
 
         # Clinical History Tabs
@@ -367,3 +376,8 @@ class PatientProfileDialog(QDialog):
             self.tabs.setCurrentIndex(2)
             self.data_changed.emit()
             Toast.show_message(self.parent() or self, "Appointment scheduled.")
+
+    def export_summary_pdf(self):
+        patient = self.db.get_patient(self.patient_id)
+        age_str = calculate_age(patient["dob"]) if patient and "dob" in patient.keys() else ""
+        export_patient_summary_pdf(self, self.db, self.patient_id, age_str=age_str)
