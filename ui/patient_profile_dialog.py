@@ -10,6 +10,7 @@ from ui.theme import COLORS, modern_table_qss, primary_button_qss
 from ui.treatment_form import TreatmentForm
 from ui.gce_form import GceForm
 from ui.appointment_form import AppointmentForm
+from ui.vaccination_form import VaccinationForm
 from ui.custom_dialogs import RecordDetailsDialog
 from ui.pdf_export import export_patient_summary_pdf
 from ui.toast import Toast
@@ -166,6 +167,12 @@ class PatientProfileDialog(QDialog):
         self.btn_add_appt.clicked.connect(self.open_add_appointment)
         actions.addWidget(self.btn_add_appt)
 
+        self.btn_add_vacc = QPushButton("+ Vaccine / Deworming")
+        self.btn_add_vacc.setCursor(Qt.PointingHandCursor)
+        self.btn_add_vacc.setStyleSheet(primary_button_qss("#0F766E", "#0D9488"))
+        self.btn_add_vacc.clicked.connect(self.open_add_vaccination)
+        actions.addWidget(self.btn_add_vacc)
+
         actions.addStretch()
 
         self.btn_export_pdf = QPushButton(" Medical Summary PDF")
@@ -211,11 +218,13 @@ class PatientProfileDialog(QDialog):
         self.gce_table.cellDoubleClicked.connect(self._view_gce_details)
 
         self.appts_table = self._make_table(["Date", "Time", "Reason", "Status"])
+        self.vacc_table = self._make_table(["Date Given", "Category", "Vaccine / Product", "Batch #", "Next Due", "Notes"])
         self.complaints_table = self._make_table(["Date", "Status", "Description"])
 
         self.tabs.addTab(self.treatments_table, "Treatments (0)")
         self.tabs.addTab(self.gce_table, "GCE Exams (0)")
         self.tabs.addTab(self.appts_table, "Appointments (0)")
+        self.tabs.addTab(self.vacc_table, "Vaccinations (0)")
         self.tabs.addTab(self.complaints_table, "Complaints (0)")
         body_layout.addWidget(self.tabs, 1)
 
@@ -320,9 +329,35 @@ class PatientProfileDialog(QDialog):
                 st_item.setForeground(Qt.red)
             self.appts_table.setItem(row, 3, st_item)
 
+        # Vaccinations
+        vaccs = self.db.get_patient_vaccinations(self.patient_id)
+        self.tabs.setTabText(3, f"Vaccinations ({len(vaccs)})")
+        self.vacc_table.setRowCount(0)
+        today_str = QDate.currentDate().toString("yyyy-MM-dd")
+        soon_str = QDate.currentDate().addDays(14).toString("yyyy-MM-dd")
+        for row, v in enumerate(vaccs):
+            self.vacc_table.insertRow(row)
+            self.vacc_table.setItem(row, 0, QTableWidgetItem(v["date_given"]))
+            self.vacc_table.setItem(row, 1, QTableWidgetItem(v.get("record_type") or "Vaccination"))
+            self.vacc_table.setItem(row, 2, QTableWidgetItem(v["vaccine_name"]))
+            self.vacc_table.setItem(row, 3, QTableWidgetItem(v.get("batch_no") or "-"))
+            due = v.get("next_due_date") or "-"
+            due_item = QTableWidgetItem(due)
+            if due != "-":
+                if due < today_str:
+                    due_item.setText(f"{due} (Overdue)")
+                    due_item.setForeground(Qt.red)
+                elif due <= soon_str:
+                    due_item.setText(f"{due} (Due Soon)")
+                    due_item.setForeground(QColor("#D97706"))
+                else:
+                    due_item.setForeground(Qt.darkGreen)
+            self.vacc_table.setItem(row, 4, due_item)
+            self.vacc_table.setItem(row, 5, QTableWidgetItem(v.get("notes") or "-"))
+
         # Complaints
         complaints = self.db.get_patient_complaints(self.patient_id)
-        self.tabs.setTabText(3, f"Complaints ({len(complaints)})")
+        self.tabs.setTabText(4, f"Complaints ({len(complaints)})")
         self.complaints_table.setRowCount(0)
         for row, c in enumerate(complaints):
             self.complaints_table.insertRow(row)
@@ -376,6 +411,14 @@ class PatientProfileDialog(QDialog):
             self.tabs.setCurrentIndex(2)
             self.data_changed.emit()
             Toast.show_message(self.parent() or self, "Appointment scheduled.")
+
+    def open_add_vaccination(self):
+        form = VaccinationForm(self, self.db, patient_id=self.patient_id)
+        if form.exec():
+            self.load_profile()
+            self.tabs.setCurrentIndex(3)
+            self.data_changed.emit()
+            Toast.show_message(self.parent() or self, "Vaccination / deworming record saved.")
 
     def export_summary_pdf(self):
         patient = self.db.get_patient(self.patient_id)

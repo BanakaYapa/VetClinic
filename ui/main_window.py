@@ -209,20 +209,25 @@ class MainWindow(QMainWindow):
 
     def show_notifications(self):
         today = QDate.currentDate().toString("yyyy-MM-dd")
+        soon = QDate.currentDate().addDays(14).toString("yyyy-MM-dd")
         appts = self.db.get_appointments_by_date(today)
         scheduled_count = sum(1 for a in appts if a.get('status', 'Scheduled') == 'Scheduled')
         open_complaints = sum(1 for c in self.db.get_all_complaints() if c.get('status') != 'Resolved')
+        due_vaccs = len(self.db.get_due_vaccinations(soon))
 
         parts = []
         if appts:
             parts.append(f"{len(appts)} appointment{'s' if len(appts) != 1 else ''} today ({scheduled_count} pending)")
         else:
-            parts.append("No appointments scheduled today")
+            parts.append("No appointments today")
+
+        if due_vaccs:
+            parts.append(f"{due_vaccs} booster{'s' if due_vaccs != 1 else ''} due")
 
         if open_complaints:
             parts.append(f"{open_complaints} open complaint{'s' if open_complaints != 1 else ''}")
 
-        Toast.show_message(self, " • ".join(parts), duration=4000)
+        Toast.show_message(self, " • ".join(parts), duration=4500)
 
     def show_admin_info(self):
         # User requested to remove alerts

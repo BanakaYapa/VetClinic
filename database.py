@@ -100,6 +100,21 @@ class DatabaseManager:
             )
         """)
 
+        # Vaccinations & Deworming Table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS vaccinations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patient_id INTEGER NOT NULL,
+                vaccine_name TEXT NOT NULL,
+                record_type TEXT DEFAULT 'Vaccination',
+                batch_no TEXT,
+                date_given TEXT NOT NULL,
+                next_due_date TEXT,
+                notes TEXT,
+                FOREIGN KEY (patient_id) REFERENCES patients (id)
+            )
+        """)
+
         # Check for dob column
         cursor.execute("PRAGMA table_info(patients)")
         columns = [col[1] for col in cursor.fetchall()]
@@ -421,9 +436,11 @@ class DatabaseManager:
             cursor.execute("DELETE FROM treatments WHERE patient_id = ?", (patient_id,))
             # 3. Delete GCE records
             cursor.execute("DELETE FROM gce WHERE patient_id = ?", (patient_id,))
-            # 4. Unlink Complaints (keep owner complaint record without dangling patient_id)
+            # 4. Delete Vaccinations
+            cursor.execute("DELETE FROM vaccinations WHERE patient_id = ?", (patient_id,))
+            # 5. Unlink Complaints (keep owner complaint record without dangling patient_id)
             cursor.execute("UPDATE complaints SET patient_id = NULL WHERE patient_id = ?", (patient_id,))
-            # 5. Delete Patient
+            # 6. Delete Patient
             cursor.execute("DELETE FROM patients WHERE id = ?", (patient_id,))
             
             self.connection.commit()
@@ -695,6 +712,59 @@ class DatabaseManager:
         finally:
             if src_conn:
                 src_conn.close()
+
+    # --- Vaccinations & Deworming ---
+    def add_vaccination(self, patient_id, vaccine_name, record_type, batch_no, date_given, next_due_date=None, notes=""):
+        if not self.connection:
+            return False
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("""
+                INSERT INTO vaccinations (patient_id, vaccine_name, record_type, batch_no, date_given, next_due_date, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (patient_id, vaccine_name, record_type, batch_no, date_given, next_due_date, notes))
+            self.connection.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"Error adding vaccination: {e}")
+            return False
+
+    def get_patient_vaccinations(self, patient_id):
+        if not self.connection:
+            return []
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT * FROM vaccinations
+            WHERE patient_id = ?
+            ORDER BY date_given DESC, id DESC
+        """, (patient_id,))
+        return [dict(r) for r in cursor.fetchall()]
+
+    def delete_vaccination(self, vacc_id):
+        if not self.connection:
+            return False
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("DELETE FROM vaccinations WHERE id = ?", (vacc_id,))
+            self.connection.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"Error deleting vaccination: {e}")
+            return False
+
+    def get_due_vaccinations(self, cutoff_date):
+        """Returns vaccinations with next_due_date on or before cutoff_date."""
+        if not self.connection:
+            return []
+        cursor = self.connection.cursor()
+        cursor.execute("""
+            SELECT v.*, p.name AS patient_name, p.owner_name, p.contact_info
+            FROM vaccinations v
+            JOIN patients p ON v.patient_id = p.id
+            WHERE v.next_due_date IS NOT NULL AND v.next_due_date != '' AND v.next_due_date <= ?
+            ORDER BY v.next_due_date ASC
+        """, (cutoff_date,))
+        return [dict(r) for r in cursor.fetchall()]
 
 if __name__ == "__main__":
     # Test initialization

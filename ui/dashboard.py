@@ -158,7 +158,7 @@ class Dashboard(QWidget):
         # Activities Header
         act_header_layout = QHBoxLayout()
         
-        self.sched_lbl = QLabel("Today's Activities")
+        self.sched_lbl = QLabel("Today's Activities & Due Boosters")
         act_header_layout.addWidget(self.sched_lbl)
         
         act_header_layout.addStretch()
@@ -206,10 +206,12 @@ class Dashboard(QWidget):
                 widget.deleteLater()
         
         today = QDate.currentDate().toString("yyyy-MM-dd")
+        soon = QDate.currentDate().addDays(14).toString("yyyy-MM-dd")
         appointments = self.db.get_appointments_by_date(today)
+        due_vaccs = self.db.get_due_vaccinations(soon)
         
-        if not appointments:
-            msg = QLabel("No appointments scheduled for today.")
+        if not appointments and not due_vaccs:
+            msg = QLabel("No appointments scheduled for today and no boosters due.")
             msg.setAlignment(Qt.AlignCenter)
             msg.setStyleSheet(f"color: {COLORS['text_muted']}; font-size: 14px; border: none; background: transparent;")
             self.sched_layout.addWidget(msg)
@@ -252,6 +254,32 @@ class Dashboard(QWidget):
                 row_layout.addWidget(info_lbl, 1) # Stretch
                 row_layout.addWidget(status_lbl)
                 
+                self.sched_layout.addWidget(row)
+
+            for v in due_vaccs:
+                row = QFrame()
+                row.setStyleSheet(f"""
+                    QFrame {{ background-color: {COLORS['surface_subtle']}; border: 1px solid {COLORS['border']}; border-radius: 10px; }}
+                    QLabel {{ border: none; background: transparent; }}
+                """)
+                row_layout = QHBoxLayout(row)
+                row_layout.setContentsMargins(16, 11, 16, 11)
+
+                due_date = v["next_due_date"]
+                is_overdue = due_date < today
+                tag_lbl = QLabel("OVERDUE" if is_overdue else "DUE SOON")
+                tag_color = "#EF4444" if is_overdue else "#F59E0B"
+                tag_lbl.setStyleSheet(f"font-size: 11px; font-weight: 700; color: white; background-color: {tag_color}; padding: 4px 10px; border-radius: 10px;")
+
+                due_lbl = QLabel(due_date)
+                due_lbl.setStyleSheet(f"font-weight: 700; color: {tag_color}; min-width: 82px; font-size: 13px;")
+
+                info_lbl = QLabel(f"{v['vaccine_name']} ({v.get('record_type', 'Vaccination')})  •  {v['patient_name']} — {v['owner_name']}")
+                info_lbl.setStyleSheet(f"font-size: 14px; color: {COLORS['text_primary']}; font-weight: 500;")
+
+                row_layout.addWidget(due_lbl)
+                row_layout.addWidget(info_lbl, 1)
+                row_layout.addWidget(tag_lbl)
                 self.sched_layout.addWidget(row)
             
             self.sched_layout.addStretch()
